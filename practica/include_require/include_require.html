@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>include y require - PHP Moderno</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary-color: #2c3e50;
+        --accent-color: #8e44ad;
+        --include-color: #2980b9;
+        --require-color: #c0392b;
+        --once-color: #27ae60;
+      }
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background-color: #f4f7f6;
+      }
+
+      .hero-section {
+        background: linear-gradient(135deg, #2c3e50, #8e44ad);
+        color: white;
+        padding: 60px 0;
+        border-bottom: 5px solid var(--accent-color);
+      }
+      .section-card {
+        background: white;
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+        margin-bottom: 30px;
+        transition: transform 0.3s;
+      }
+      .section-card:hover {
+        transform: translateY(-4px);
+      }
+
+      .code-block {
+        background: #1e1e2e;
+        color: #cdd6f4;
+        padding: 20px;
+        border-radius: 10px;
+        font-family: "Fira Code", "Courier New", monospace;
+        font-size: 0.88rem;
+        position: relative;
+        overflow-x: auto;
+      }
+      .code-block .comment {
+        color: #6c7086;
+      }
+      .code-block .keyword {
+        color: #cba6f7;
+      }
+      .code-block .string {
+        color: #a6e3a1;
+      }
+      .code-block .func {
+        color: #89b4fa;
+      }
+      .code-block .var {
+        color: #f38ba8;
+      }
+      .code-block .path {
+        color: #fab387;
+      }
+
+      .code-header {
+        background: #313244;
+        color: #cdd6f4;
+        padding: 6px 16px;
+        border-radius: 10px 10px 0 0;
+        font-size: 0.8rem;
+        font-family: monospace;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .code-header + .code-block {
+        border-radius: 0 0 10px 10px;
+      }
+
+      .badge-include {
+        background: var(--include-color);
+        color: white;
+      }
+      .badge-require {
+        background: var(--require-color);
+        color: white;
+      }
+      .badge-once {
+        background: var(--once-color);
+        color: white;
+      }
+
+      .keyword-badge {
+        font-size: 0.75rem;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-weight: bold;
+        text-transform: uppercase;
+      }
+
+      .diff-card {
+        border-radius: 12px;
+        padding: 24px;
+        height: 100%;
+      }
+      .diff-include {
+        background: #eaf4fb;
+        border: 2px solid var(--include-color);
+      }
+      .diff-require {
+        background: #fdf2f2;
+        border: 2px solid var(--require-color);
+      }
+
+      .pro-tip {
+        border-left: 5px solid var(--once-color);
+        background: #f0fff4;
+        padding: 15px 20px;
+        border-radius: 0 10px 10px 0;
+      }
+      .warning-box {
+        border-left: 5px solid var(--require-color);
+        background: #fff5f5;
+        padding: 15px 20px;
+        border-radius: 0 10px 10px 0;
+      }
+      .info-box {
+        border-left: 5px solid var(--include-color);
+        background: #eaf4fb;
+        padding: 15px 20px;
+        border-radius: 0 10px 10px 0;
+      }
+
+      .section-title {
+        border-left: 5px solid var(--accent-color);
+        padding-left: 15px;
+        margin-top: 3rem;
+        margin-bottom: 1.5rem;
+        font-weight: bold;
+      }
+      .table-comparison thead {
+        background: var(--primary-color);
+        color: white;
+      }
+
+      .file-tree {
+        background: #1e1e2e;
+        color: #cdd6f4;
+        padding: 20px;
+        border-radius: 10px;
+        font-family: "Fira Code", monospace;
+        font-size: 0.88rem;
+      }
+      .file-tree .dir {
+        color: #89b4fa;
+      }
+      .file-tree .file {
+        color: #a6e3a1;
+      }
+      .file-tree .note {
+        color: #6c7086;
+      }
+
+      .step-badge {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--accent-color);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow">
+      <div class="container">
+        <a class="navbar-brand fw-bold" href="index.html"
+          >ADSO <span class="text-info">PHP</span></a
+        >
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="modulo1.html">Módulo 1</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="#">include / require</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="hero-section text-center">
+      <div class="container">
+        <div class="mb-3">
+          <span class="badge keyword-badge badge-include me-2">include</span>
+          <span class="badge keyword-badge badge-require me-2">require</span>
+          <span class="badge keyword-badge badge-once">_once</span>
+        </div>
+        <h1 class="display-4 fw-bold">Reutilización de Código en PHP</h1>
+        <p class="lead mt-2">
+          Cómo dividir tu aplicación en archivos organizados y reutilizables
+        </p>
+      </div>
+    </header>
+
+    <div class="container my-5">
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 1: ¿Qué son?
+        ══════════════════════════════════════════════ -->
+      <h2 class="section-title">
+        <i class="fas fa-question-circle me-2 text-purple"></i>¿Qué son
+        <code>include</code> y <code>require</code>?
+      </h2>
+
+      <div class="card section-card p-4 p-lg-5">
+        <p class="lead">
+          En PHP, cuando un proyecto crece, poner todo el código en un solo
+          archivo se vuelve imposible de mantener.
+          <code>include</code> y <code>require</code> son las instrucciones que
+          permiten
+          <strong>insertar el contenido de un archivo PHP dentro de otro</strong
+          >, como si lo hubieras escrito directamente ahí.
+        </p>
+
+        <div class="row g-4 mt-2">
+          <div class="col-md-6">
+            <div class="diff-card diff-include">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge keyword-badge badge-include">include</span>
+                <h5 class="mb-0">Inclusión suave</h5>
+              </div>
+              <p>
+                Inserta el archivo. Si el archivo <strong>no existe</strong>,
+                PHP emite un <code>Warning</code> (advertencia) pero
+                <strong>el script continúa ejecutándose</strong>.
+              </p>
+              <div class="code-header mt-3">
+                <span>ejemplo.php</span><i class="fas fa-code"></i>
+              </div>
+              <div class="code-block">
+                <span class="keyword">include</span>
+                <span class="path">'header.php'</span>;
+                <span class="comment"
+                  >// Si header.php no existe → Warning,</span
+                >
+                <span class="comment">// pero el resto del código sigue.</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="diff-card diff-require">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge keyword-badge badge-require">require</span>
+                <h5 class="mb-0">Inclusión estricta</h5>
+              </div>
+              <p>
+                Inserta el archivo. Si el archivo <strong>no existe</strong>,
+                PHP emite un <code>Fatal Error</code> y
+                <strong>detiene la ejecución por completo</strong>.
+              </p>
+              <div class="code-header mt-3">
+                <span>ejemplo.php</span><i class="fas fa-code"></i>
+              </div>
+              <div class="code-block">
+                <span class="keyword">require</span>
+                <span class="path">'config.php'</span>;
+                <span class="comment"
+                  >// Si config.php no existe → Fatal Error,</span
+                >
+                <span class="comment">// el script se detiene aquí.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pro-tip mt-4">
+          <strong><i class="fas fa-lightbulb me-2"></i>Regla práctica:</strong>
+          Usa <code>require</code> para archivos críticos que la aplicación
+          necesita obligatoriamente (configuración, base de datos, clases). Usa
+          <code>include</code> para archivos opcionales (widgets, banners,
+          bloques de contenido secundario).
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 2: Las 4 variantes
+        ══════════════════════════════════════════════ -->
+      <h2 class="section-title">
+        <i class="fas fa-layer-group me-2"></i>Las 4 variantes
+      </h2>
+
+      <div class="card section-card p-4 p-lg-5">
+        <p>
+          PHP ofrece cuatro palabras clave. La diferencia entre ellas son
+          <strong>dos criterios</strong>: si detiene o no el script al fallar, y
+          si evita incluir el mismo archivo dos veces.
+        </p>
+
+        <div class="table-responsive mt-3">
+          <table
+            class="table table-bordered table-comparison align-middle text-center"
+          >
+            <thead>
+              <tr>
+                <th>Instrucción</th>
+                <th>¿Falla si el archivo no existe?</th>
+                <th>¿Evita duplicados?</th>
+                <th>Cuándo usarla</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="text-primary fw-bold">include</code></td>
+                <td>
+                  <span class="badge bg-warning text-dark"
+                    >Warning (continúa)</span
+                  >
+                </td>
+                <td><span class="badge bg-danger">No</span></td>
+                <td>Archivos opcionales (widgets, bloques secundarios)</td>
+              </tr>
+              <tr>
+                <td><code class="text-danger fw-bold">require</code></td>
+                <td>
+                  <span class="badge bg-danger">Fatal Error (para todo)</span>
+                </td>
+                <td><span class="badge bg-danger">No</span></td>
+                <td>Archivos críticos: config, DB, clases base</td>
+              </tr>
+              <tr>
+                <td><code class="text-primary fw-bold">include_once</code></td>
+                <td>
+                  <span class="badge bg-warning text-dark"
+                    >Warning (continúa)</span
+                  >
+                </td>
+                <td><span class="badge bg-success">Sí</span></td>
+                <td>Funciones/clases opcionales que no deben redefinirse</td>
+              </tr>
+              <tr>
+                <td><code class="text-danger fw-bold">require_once</code></td>
+                <td>
+                  <span class="badge bg-danger">Fatal Error (para todo)</span>
+                </td>
+                <td><span class="badge bg-success">Sí</span></td>
+                <td>
+                  <strong>La más usada en proyectos reales</strong>: clases,
+                  config, conexión DB
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="info-box mt-3">
+          <strong
+            ><i class="fas fa-info-circle me-2"></i>¿Por qué existe
+            <code>_once</code>?</strong
+          ><br />
+          Si incluyes el mismo archivo dos veces (por ejemplo, dos archivos
+          diferentes que ambos incluyen <code>funciones.php</code>), PHP
+          intentará redefinir las funciones o clases que contiene, lo que
+          provoca un error. <code>_once</code> verifica si el archivo ya fue
+          cargado y simplemente lo omite la segunda vez.
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 3: Sintaxis y rutas
+        ══════════════════════════════════════════════ -->
+      <h2 class="section-title">
+        <i class="fas fa-route me-2"></i>Sintaxis y manejo de rutas
+      </h2>
+
+      <div class="card section-card p-4 p-lg-5">
+        <p>
+          La sintaxis es simple: la instrucción seguida de la ruta al archivo
+          entre comillas.
+        </p>
+
+        <div class="code-header">
+          <span>sintaxis.php</span><i class="fas fa-code"></i>
+        </div>
+        <div class="code-block mb-4">
+          <span class="comment"
+            >// ── Sintaxis básica (con o sin paréntesis, ambas funcionan)
+            ──</span
+          >
+          <span class="keyword">include</span>
+          <span class="path">'archivo.php'</span>;
+          <span class="keyword">include</span>(<span class="path"
+            >'archivo.php'</span
+          >);
+
+          <span class="keyword">require</span>
+          <span class="path">'archivo.php'</span>;
+          <span class="keyword">require_once</span>
+          <span class="path">'archivo.php'</span>;
+          <span class="keyword">include_once</span>
+          <span class="path">'archivo.php'</span>;
+        </div>
+
+        <h5 class="mt-4">Tipos de rutas</h5>
+        <div class="row g-4">
+          <div class="col-md-4">
+            <div class="p-3 rounded border h-100">
+              <h6 class="text-primary">
+                <i class="fas fa-dot-circle me-1"></i>Relativa
+              </h6>
+              <p class="small">La ruta parte desde el archivo actual.</p>
+              <div class="code-block">
+                <span class="comment">// Mismo directorio</span>
+                <span class="keyword">include</span>
+                <span class="path">'config.php'</span>;
+
+                <span class="comment">// Carpeta padre</span>
+                <span class="keyword">include</span>
+                <span class="path">'../config.php'</span>;
+
+                <span class="comment">// Subcarpeta</span>
+                <span class="keyword">include</span>
+                <span class="path">'vistas/header.php'</span>;
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 rounded border h-100">
+              <h6 class="text-success">
+                <i class="fas fa-crosshairs me-1"></i>Absoluta con __DIR__
+              </h6>
+              <p class="small">
+                <code>__DIR__</code> es una constante mágica que devuelve el
+                directorio del archivo actual.
+                <strong>La más recomendada.</strong>
+              </p>
+              <div class="code-block">
+                <span class="comment">// __DIR__ = ruta absoluta</span>
+                <span class="comment">// al directorio de este archivo</span>
+                <span class="keyword">require</span>
+                <span class="func">__DIR__</span> .
+                <span class="path">'/config.php'</span>;
+                <span class="keyword">require</span>
+                <span class="func">__DIR__</span> .
+                <span class="path">'/lib/db.php'</span>;
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 rounded border border-danger h-100">
+              <h6 class="text-danger">
+                <i class="fas fa-times-circle me-1"></i>No recomendada
+              </h6>
+              <p class="small">
+                Ruta absoluta del sistema de archivos. Rompe la portabilidad del
+                proyecto.
+              </p>
+              <div class="code-block">
+                <span class="comment">// ¡Evitar! Depende de la</span>
+                <span class="comment">// máquina donde corre.</span>
+                <span class="keyword">include</span>
+                <span class="path">'/var/www/html/config.php'</span>;
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="warning-box mt-4">
+          <strong
+            ><i class="fas fa-exclamation-triangle me-2"></i>Buena
+            práctica:</strong
+          >
+          Usa siempre <code>__DIR__</code> para construir rutas. Las rutas
+          relativas pueden comportarse diferente dependiendo de
+          <em>desde dónde</em> se ejecute el script, lo que provoca errores
+          difíciles de rastrear.
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 4: Caso de uso 1 — Layout
+        ══════════════════════════════════════════════ -->
+      <h2 class="section-title">
+        <i class="fas fa-puzzle-piece me-2"></i>Caso de uso 1: Layout
+        reutilizable
+      </h2>
+
+      <div class="card section-card p-4 p-lg-5">
+        <p>
+          El uso más frecuente de <code>include</code> es separar el
+          <strong>header</strong> y <strong>footer</strong> que se repiten en
+          todas las páginas, evitando duplicar HTML.
+        </p>
+
+        <div class="row g-3 mb-4 align-items-center">
+          <div class="col-12">
+            <div class="file-tree">
+              <span class="dir">proyecto/</span>
+              ├── <span class="file">index.php</span>
+              <span class="note">← página principal</span> ├──
+              <span class="file">contacto.php</span>
+              <span class="note">← otra página</span> └──
+              <span class="dir">vistas/</span> ├──
+              <span class="file">header.php</span>
+              <span class="note"
+                >← &lt;html&gt;, &lt;head&gt;, &lt;nav&gt;</span
+              >
+              └── <span class="file">footer.php</span>
+              <span class="note">← &lt;footer&gt;, &lt;/html&gt;</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-md-4">
+            <div class="code-header">
+              <span>vistas/header.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;!-- vistas/header.php --&gt;</span>
+              <span class="string">&lt;!DOCTYPE html&gt;</span>
+              <span class="string">&lt;html lang="es"&gt;</span>
+              <span class="string">&lt;head&gt;</span>
+              <span class="string">&lt;meta charset="UTF-8"&gt;</span>
+              <span class="string">&lt;title&gt;</span
+              ><span class="var">&lt;?= $titulo ?? 'Mi Sitio' ?&gt;</span
+              ><span class="string">&lt;/title&gt;</span>
+              <span class="string">&lt;/head&gt;</span>
+              <span class="string">&lt;body&gt;</span>
+              <span class="string">&lt;nav&gt;</span>
+              <span class="string"
+                >&lt;a href="index.php"&gt;Inicio&lt;/a&gt;</span
+              >
+              <span class="string"
+                >&lt;a href="contacto.php"&gt;Contacto&lt;/a&gt;</span
+              >
+              <span class="string">&lt;/nav&gt;</span>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="code-header">
+              <span>vistas/footer.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;!-- vistas/footer.php --&gt;</span>
+
+              <span class="string">&lt;footer&gt;</span>
+              <span class="string">&lt;p&gt;© 2026 Mi Sitio&lt;/p&gt;</span>
+              <span class="string">&lt;/footer&gt;</span>
+
+              <span class="string">&lt;/body&gt;</span>
+              <span class="string">&lt;/html&gt;</span>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="code-header">
+              <span>index.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;?php</span>
+              <span class="comment">// Definir el título ANTES</span>
+              <span class="comment">// de incluir el header</span>
+              <span class="var">$titulo</span> =
+              <span class="string">'Página de Inicio'</span>;
+              <span class="keyword">include</span>
+              <span class="path">'vistas/header.php'</span>;
+              <span class="comment">?&gt;</span>
+
+              <span class="string">&lt;main&gt;</span>
+              <span class="string">&lt;h1&gt;Bienvenido&lt;/h1&gt;</span>
+              <span class="string">&lt;p&gt;Contenido aquí.&lt;/p&gt;</span>
+              <span class="string">&lt;/main&gt;</span>
+
+              <span class="comment">&lt;?php</span>
+              <span class="keyword">include</span>
+              <span class="path">'vistas/footer.php'</span>;
+              <span class="comment">?&gt;</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pro-tip mt-4">
+          <strong><i class="fas fa-lightbulb me-2"></i>Tip:</strong>
+          Las variables definidas <em>antes</em> del <code>include</code> están
+          disponibles dentro del archivo incluido. Esto permite pasar datos
+          dinámicos al header (como el <code>$titulo</code> de la página).
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 5: Caso de uso 2 — Config + DB
+        ══════════════════════════════════════════════ -->
+      <h2 class="section-title">
+        <i class="fas fa-database me-2"></i>Caso de uso 2: Configuración y
+        conexión a BD
+      </h2>
+
+      <div class="card section-card p-4 p-lg-5">
+        <p>
+          Centralizar la configuración en un solo archivo es esencial. Con
+          <code>require_once</code> lo cargas una vez desde cualquier parte del
+          proyecto.
+        </p>
+
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="code-header">
+              <span>config/database.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;?php</span>
+              <span class="comment">// Configuración centralizada</span>
+              <span class="keyword">define</span>(<span class="string"
+                >'DB_HOST'</span
+              >, <span class="string">'localhost'</span>);
+              <span class="keyword">define</span>(<span class="string"
+                >'DB_USER'</span
+              >, <span class="string">'root'</span>);
+              <span class="keyword">define</span>(<span class="string"
+                >'DB_PASS'</span
+              >, <span class="string">'secreto'</span>);
+              <span class="keyword">define</span>(<span class="string"
+                >'DB_NAME'</span
+              >, <span class="string">'mi_app'</span>);
+
+              <span class="keyword">function</span>
+              <span class="func">getConexion</span>(): PDO {
+              <span class="var">$dsn</span> =
+              <span class="string">"mysql:host="</span> . DB_HOST .
+              <span class="string">";dbname="</span> . DB_NAME .
+              <span class="string">";charset=utf8mb4"</span>;
+              <span class="keyword">return new</span>
+              <span class="func">PDO</span>(<span class="var">$dsn</span>,
+              DB_USER, DB_PASS, [ PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION
+              ]); }
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="code-header">
+              <span>pagina.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;?php</span>
+              <span class="comment"
+                >// require_once: crítico + sin duplicados</span
+              >
+              <span class="keyword">require_once</span>
+              <span class="func">__DIR__</span> .
+              <span class="path">'/config/database.php'</span>;
+
+              <span class="comment"
+                >// Ahora tengo acceso a las constantes</span
+              >
+              <span class="comment">// y a la función getConexion()</span>
+              <span class="var">$pdo</span> =
+              <span class="func">getConexion</span>();
+
+              <span class="var">$stmt</span> =
+              <span class="var">$pdo</span>-&gt;<span class="func">query</span
+              >(<span class="string">'SELECT * FROM usuarios'</span>);
+              <span class="var">$usuarios</span> =
+              <span class="var">$stmt</span>-&gt;<span class="func"
+                >fetchAll</span
+              >();
+
+              <span class="keyword">foreach</span> (<span class="var"
+                >$usuarios</span
+              >
+              <span class="keyword">as</span> <span class="var">$u</span>) {
+              <span class="keyword">echo</span>
+              <span class="var">$u</span>[<span class="string">'nombre'</span>]
+              . <span class="string">'&lt;br&gt;'</span>; }
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box mt-4">
+          <strong><i class="fas fa-shield-alt me-2"></i>Seguridad:</strong>
+          El archivo <code>config/database.php</code> nunca debe estar accesible
+          desde el navegador. Colócalo
+          <strong>fuera del directorio público</strong>
+          (<code>public_html/</code>) o asegúrate de que tu servidor bloquea el
+          acceso directo a la carpeta <code>config/</code>.
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 6: Caso de uso 3 — Librerías de funciones
+        ══════════════════════════════════════════════ -->
+      <h2 class="section-title">
+        <i class="fas fa-tools me-2"></i>Caso de uso 3: Librería de funciones
+      </h2>
+
+      <div class="card section-card p-4 p-lg-5">
+        <p>
+          Agrupar funciones relacionadas en un mismo archivo y cargarlo con
+          <code>require_once</code> para tenerlas disponibles en todo el
+          proyecto.
+        </p>
+
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="code-header">
+              <span>lib/helpers.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;?php</span>
+              <span class="comment"
+                >// lib/helpers.php - funciones reutilizables</span
+              >
+
+              <span class="keyword">function</span>
+              <span class="func">limpiar</span>(string
+              <span class="var">$dato</span>): string {
+              <span class="keyword">return</span>
+              <span class="func">htmlspecialchars</span>(
+              <span class="func">trim</span>(<span class="var">$dato</span>),
+              ENT_QUOTES,
+              <span class="string">'UTF-8'</span>
+              ); }
+
+              <span class="keyword">function</span>
+              <span class="func">redirigir</span>(string
+              <span class="var">$url</span>): void {
+              <span class="func">header</span>(<span class="string"
+                >"Location: </span
+              ><span class="var">$url</span><span class="string">"</span>);
+              <span class="keyword">exit</span>; }
+
+              <span class="keyword">function</span>
+              <span class="func">formatearFecha</span>(string
+              <span class="var">$fecha</span>): string {
+              <span class="keyword">return</span>
+              <span class="func">date</span>(<span class="string">'d/m/Y'</span
+              >, <span class="func">strtotime</span>(<span class="var"
+                >$fecha</span
+              >)); }
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="code-header">
+              <span>cualquier_pagina.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;?php</span>
+              <span class="comment">// Cargo las funciones una sola vez</span>
+              <span class="keyword">require_once</span>
+              <span class="func">__DIR__</span> .
+              <span class="path">'/lib/helpers.php'</span>;
+
+              <span class="comment">// ¡Disponibles en todo el script!</span>
+              <span class="var">$nombre</span> =
+              <span class="func">limpiar</span>(<span class="var">$_POST</span
+              >[<span class="string">'nombre'</span>] ??
+              <span class="string">''</span>);
+
+              <span class="keyword">if</span> (<span class="keyword">empty</span
+              >(<span class="var">$nombre</span>)) {
+              <span class="func">redirigir</span>(<span class="string"
+                >'formulario.php'</span
+              >); }
+
+              <span class="var">$fecha</span> =
+              <span class="func">formatearFecha</span>(<span class="string"
+                >'2026-04-06'</span
+              >); <span class="keyword">echo</span>
+              <span class="string">"Hola </span><span class="var">$nombre</span
+              ><span class="string">, fecha: </span
+              ><span class="var">$fecha</span><span class="string">"</span>;
+              <span class="comment">// → "Hola Juan, fecha: 06/04/2026"</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 7: El problema del doble include
+        ══════════════════════════════════════════════ -->
+      <h2 class="section-title">
+        <i class="fas fa-copy me-2"></i>El problema del doble include
+      </h2>
+
+      <div class="card section-card p-4 p-lg-5">
+        <p>
+          Cuando usas <code>include</code> o <code>require</code> (sin
+          <code>_once</code>), PHP no lleva un registro de qué archivos ya
+          cargó. Esto causa errores al redefinir funciones o clases.
+        </p>
+
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="warning-box mb-3">
+              <h6 class="text-danger">
+                <i class="fas fa-bug me-2"></i>El problema
+              </h6>
+            </div>
+            <div class="code-header">
+              <span>producto.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block mb-2">
+              <span class="comment">&lt;?php</span>
+              <span class="keyword">require</span>
+              <span class="path">'lib/helpers.php'</span>;
+              <span class="keyword">require</span>
+              <span class="path">'config/database.php'</span>;
+              <span class="comment">// database.php también hace:</span>
+              <span class="comment">// require 'lib/helpers.php';</span>
+              <span class="comment">// ↑ ¡DOBLE CARGA! → Fatal Error:</span>
+              <span class="comment">// "Cannot redeclare limpiar()"</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pro-tip mb-3">
+              <h6 class="text-success">
+                <i class="fas fa-check-circle me-2"></i>La solución
+              </h6>
+            </div>
+            <div class="code-header">
+              <span>producto.php (corregido)</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block mb-2">
+              <span class="comment">&lt;?php</span>
+              <span class="keyword">require_once</span>
+              <span class="path">'lib/helpers.php'</span>;
+              <span class="keyword">require_once</span>
+              <span class="path">'config/database.php'</span>;
+              <span class="comment">// database.php también hace:</span>
+              <span class="comment">// require_once 'lib/helpers.php';</span>
+              <span class="comment">// ↑ PHP detecta que ya fue cargado</span>
+              <span class="comment">// y simplemente lo omite. ✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 8: include devuelve un valor
+        ══════════════════════════════════════════════ -->
+      <h2 class="section-title">
+        <i class="fas fa-exchange-alt me-2"></i>Detalle avanzado:
+        <code>include</code> devuelve un valor
+      </h2>
+
+      <div class="card section-card p-4 p-lg-5">
+        <p>
+          Poco conocido pero útil: <code>include</code> devuelve el valor de
+          <code>return</code> del archivo incluido, o <code>1</code> si no hay
+          return. Esto permite usarlo como un sistema simple de configuración.
+        </p>
+
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="code-header">
+              <span>config/app.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;?php</span>
+              <span class="comment">// Retornar un array de configuración</span>
+              <span class="keyword">return</span> [
+              <span class="string">'nombre_app'</span> =&gt;
+              <span class="string">'Mi Tienda'</span>,
+              <span class="string">'version'</span> =&gt;
+              <span class="string">'1.0.0'</span>,
+              <span class="string">'debug'</span> =&gt;
+              <span class="keyword">true</span>,
+              <span class="string">'moneda'</span> =&gt;
+              <span class="string">'COP'</span>, ];
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="code-header">
+              <span>index.php</span><i class="fas fa-code"></i>
+            </div>
+            <div class="code-block">
+              <span class="comment">&lt;?php</span>
+              <span class="comment">// El valor retornado se asigna</span>
+              <span class="comment">// a la variable $config</span>
+              <span class="var">$config</span> =
+              <span class="keyword">include</span>
+              <span class="func">__DIR__</span> .
+              <span class="path">'/config/app.php'</span>;
+
+              <span class="keyword">echo</span>
+              <span class="var">$config</span>[<span class="string"
+                >'nombre_app'</span
+              >]; <span class="comment">// Mi Tienda</span>
+              <span class="keyword">echo</span>
+              <span class="var">$config</span>[<span class="string"
+                >'moneda'</span
+              >]; <span class="comment">// COP</span>
+
+              <span class="keyword">if</span> (<span class="var">$config</span
+              >[<span class="string">'debug'</span>]) {
+              <span class="func">ini_set</span>(<span class="string"
+                >'display_errors'</span
+              >, <span class="string">'1'</span>); }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+             SECCIÓN 9: Laboratorio Práctico
+        ══════════════════════════════════════════════ -->
+      <div class="row mt-5">
+        <div class="col-12">
+          <div
+            class="card section-card p-5 border-2"
+            style="border-color: var(--accent-color) !important"
+          >
+            <h2 class="text-center mb-2">
+              <i
+                class="fas fa-flask me-2"
+                style="color: var(--accent-color)"
+              ></i
+              >Laboratorio Práctico
+            </h2>
+            <p class="text-center text-muted mb-4">
+              Ejecuta estos scripts en tu servidor local para ver el
+              comportamiento en vivo.
+            </p>
+
+            <div class="row g-3 justify-content-center">
+              <div class="col-6 col-md-4 col-lg-3">
+                <a
+                  href="demo_layout.php"
+                  class="btn btn-outline-primary w-100 py-3 d-flex flex-column align-items-center gap-2"
+                >
+                  <i class="fas fa-th-large fa-2x"></i>
+                  <span class="small fw-bold">Layout</span>
+                  <span class="badge bg-primary">header + footer</span>
+                </a>
+              </div>
+              <div class="col-6 col-md-4 col-lg-3">
+                <a
+                  href="demo_include.php"
+                  class="btn btn-outline-info w-100 py-3 d-flex flex-column align-items-center gap-2"
+                >
+                  <i class="fas fa-exclamation-circle fa-2x"></i>
+                  <span class="small fw-bold">include fallido</span>
+                  <span class="badge bg-warning text-dark">Warning</span>
+                </a>
+              </div>
+              <div class="col-6 col-md-4 col-lg-3">
+                <a
+                  href="demo_require.php"
+                  class="btn btn-outline-danger w-100 py-3 d-flex flex-column align-items-center gap-2"
+                >
+                  <i class="fas fa-times-circle fa-2x"></i>
+                  <span class="small fw-bold">require fallido</span>
+                  <span class="badge bg-danger">Fatal Error</span>
+                </a>
+              </div>
+              <div class="col-6 col-md-4 col-lg-3">
+                <a
+                  href="demo_once.php"
+                  class="btn btn-outline-success w-100 py-3 d-flex flex-column align-items-center gap-2"
+                >
+                  <i class="fas fa-ban fa-2x"></i>
+                  <span class="small fw-bold">_once</span>
+                  <span class="badge bg-success">sin duplicados</span>
+                </a>
+              </div>
+              <div class="col-6 col-md-4 col-lg-3">
+                <a
+                  href="demo_config.php"
+                  class="btn btn-outline-secondary w-100 py-3 d-flex flex-column align-items-center gap-2"
+                >
+                  <i class="fas fa-cog fa-2x"></i>
+                  <span class="small fw-bold">Config return</span>
+                  <span class="badge bg-secondary">array de config</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen final -->
+      <div class="row mt-4">
+        <div class="col-12">
+          <div class="card section-card p-4 bg-dark text-white">
+            <h4 class="text-center mb-4">
+              <i class="fas fa-clipboard-check me-2 text-info"></i>Resumen:
+              ¿Cuál usar?
+            </h4>
+            <div class="row g-3 text-center">
+              <div class="col-md-3">
+                <div class="p-3 rounded" style="background: #1e3a5f">
+                  <code class="text-info fs-5">include</code>
+                  <p class="small mt-2 text-white-50">
+                    Widget opcional, barra lateral, anuncio
+                  </p>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="p-3 rounded" style="background: #5f1e1e">
+                  <code class="text-danger fs-5">require</code>
+                  <p class="small mt-2 text-white-50">
+                    Cuando necesitas el archivo pero hay riesgo de incluirlo 2
+                    veces es bajo
+                  </p>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="p-3 rounded" style="background: #1e3a5f">
+                  <code class="text-info fs-5">include_once</code>
+                  <p class="small mt-2 text-white-50">
+                    Funciones opcionales que no deben redefinirse
+                  </p>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="p-3 rounded" style="background: #1a4731">
+                  <code class="text-success fs-5">require_once</code>
+                  <p class="small mt-2 text-white-50">
+                    <strong>La más común.</strong> Clases, config, conexión DB,
+                    helpers
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center mt-5">
+        <a href="modulo1.html" class="btn btn-primary btn-lg px-5 shadow me-3">
+          <i class="fas fa-arrow-left me-2"></i>Volver al Módulo 1
+        </a>
+        <a
+          href="index.html"
+          class="btn btn-outline-secondary btn-lg px-5 shadow"
+        >
+          <i class="fas fa-home me-2"></i>Inicio
+        </a>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white py-4 mt-5">
+      <div class="container text-center">
+        <p class="mb-0">ADSO - Formación Profesional en PHP &copy; 2026</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

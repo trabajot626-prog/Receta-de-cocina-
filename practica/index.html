@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enunciado · Práctica include/require · ADSO PHP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        :root {
+            --ink:     #2c3e50;
+            --orange:  #e67e22;
+            --green:   #27ae60;
+            --red:     #c0392b;
+            --blue:    #2980b9;
+            --purple:  #8e44ad;
+        }
+
+        /* ── tipografía base ───────────────────── */
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f0f2f5;
+            color: #333;
+        }
+
+        /* ── hero ──────────────────────────────── */
+        .hero {
+            background: linear-gradient(135deg, #1a252f 0%, #2c3e50 55%, #e67e22 100%);
+            color: #fff;
+            padding: 64px 0 52px;
+        }
+        .hero .ficha {
+            background: rgba(255,255,255,.12);
+            border-radius: 12px;
+            padding: 10px 20px;
+            display: inline-flex;
+            gap: 28px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .hero .ficha span { font-size: .9rem; }
+
+        /* ── tarjeta genérica ───────────────────── */
+        .card-panel {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(0,0,0,.07);
+            padding: 36px 40px;
+            margin-bottom: 28px;
+        }
+        @media(max-width:575px){ .card-panel{ padding:24px 20px; } }
+
+        /* ── título de sección ──────────────────── */
+        .sec-title {
+            border-left: 5px solid var(--orange);
+            padding-left: 14px;
+            font-weight: 700;
+            margin-bottom: 1.2rem;
+        }
+
+        /* ── árbol de archivos ──────────────────── */
+        .tree {
+            background: #1e1e2e;
+            color: #cdd6f4;
+            border-radius: 12px;
+            padding: 20px 24px;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: .87rem;
+            line-height: 2;
+        }
+        .tree .dir  { color: #89b4fa; }
+        .tree .file { color: #a6e3a1; }
+        .tree .note { color: #585b70; font-style: italic; }
+
+        /* ── mockup de pantalla ─────────────────── */
+        .mockup {
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0,0,0,.1);
+        }
+        .mockup-bar {
+            background: #343a40;
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .mockup-bar .dot {
+            width: 12px; height: 12px;
+            border-radius: 50%;
+        }
+        .mockup-bar .url {
+            background: #495057;
+            color: #adb5bd;
+            border-radius: 6px;
+            padding: 3px 12px;
+            font-size: .75rem;
+            flex: 1;
+            font-family: monospace;
+        }
+        .mockup-body { background: #f8f9fa; padding: 0; }
+
+        /* mockup navbar */
+        .m-nav {
+            background: #212529;
+            color: #fff;
+            padding: 10px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: .85rem;
+        }
+        .m-nav .brand { font-weight: 700; color: #fff; }
+        .m-nav .btn-sm-m {
+            border: 1px solid rgba(255,255,255,.4);
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: .75rem;
+        }
+
+        /* mockup content */
+        .m-content { padding: 18px; }
+        .m-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+            margin-bottom: 10px;
+        }
+        .m-badge {
+            font-size: .65rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #6c757d;
+            color: #fff;
+            display: inline-block;
+            margin-bottom: 6px;
+        }
+        .m-title { font-weight: 700; font-size: .9rem; margin: 0 0 4px; }
+        .m-text  { font-size: .75rem; color: #6c757d; margin: 0; }
+        .m-footer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+        .m-date  { font-size: .7rem; color: #aaa; }
+        .m-btn   {
+            font-size: .72rem;
+            background: #0d6efd;
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 4px;
+        }
+        .m-footer-bar {
+            background: #212529;
+            color: #aaa;
+            text-align: center;
+            font-size: .72rem;
+            padding: 8px;
+        }
+
+        /* ── flujo de archivos ──────────────────── */
+        .flow-wrap {
+            display: flex;
+            align-items: stretch;
+            gap: 0;
+            overflow-x: auto;
+        }
+        .flow-node {
+            flex: 1;
+            min-width: 130px;
+            border-radius: 10px;
+            padding: 16px 12px;
+            text-align: center;
+            font-size: .82rem;
+        }
+        .flow-arrow {
+            display: flex;
+            align-items: center;
+            padding: 0 6px;
+            color: #aaa;
+            font-size: 1.3rem;
+        }
+        .fn-config  { background: #fff3cd; border: 2px solid #ffc107; }
+        .fn-helpers { background: #d1ecf1; border: 2px solid #17a2b8; }
+        .fn-header  { background: #d4edda; border: 2px solid #28a745; }
+        .fn-footer  { background: #d4edda; border: 2px solid #28a745; }
+        .fn-page    { background: #cfe2ff; border: 2px solid #0d6efd; }
+        .fn-icon    { font-size: 1.5rem; margin-bottom: 6px; }
+        .fn-keyword {
+            font-family: monospace;
+            font-size: .72rem;
+            display: block;
+            margin-top: 4px;
+            font-weight: 700;
+        }
+
+        /* ── concepto rápido ────────────────────── */
+        .concept-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .concept-card {
+            border-radius: 10px;
+            padding: 16px 18px;
+        }
+        .cc-include  { background: #eaf4fb; border-left: 4px solid var(--blue); }
+        .cc-require  { background: #fdf2f2; border-left: 4px solid var(--red); }
+        .cc-inc-once { background: #eaf4fb; border-left: 4px solid var(--blue); }
+        .cc-req-once { background: #f0fff4; border-left: 4px solid var(--green); }
+        .concept-card code { font-size: .85rem; font-weight: 700; }
+        .concept-card p    { font-size: .82rem; margin: 6px 0 0; line-height: 1.5; }
+
+        /* ── tareas ─────────────────────────────── */
+        .task-list { list-style: none; padding: 0; margin: 0; }
+        .task-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .task-list li:last-child { border-bottom: none; }
+        .task-num {
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            background: var(--orange);
+            color: #fff;
+            font-weight: 700;
+            font-size: .85rem;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .task-body strong { display: block; font-size: .95rem; }
+        .task-body span   { font-size: .83rem; color: #555; }
+
+        /* ── reglas de oro ──────────────────────── */
+        .rule-card {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+        .rule-icon {
+            font-size: 1.4rem;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .rule-body p { margin: 0; font-size: .88rem; }
+        .rule-body strong { font-size: .95rem; }
+        .rc-green  { background: #f0fff4; }
+        .rc-red    { background: #fff5f5; }
+        .rc-yellow { background: #fffbf0; }
+        .rc-blue   { background: #eaf4fb; }
+
+        /* ── entregable ─────────────────────────── */
+        .entrega-item {
+            display: flex; gap: 12px; align-items: center;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            font-size: .9rem;
+        }
+        .entrega-item i { color: var(--orange); width: 20px; text-align: center; }
+
+        /* ── botones CTA ────────────────────────── */
+        .cta-wrap {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 36px;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════
+     NAVBAR
+════════════════════════════════════════════════════════ -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="index.html">
+            ADSO <span class="text-info">PHP</span>
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="include_require.html">
+                        <i class="fas fa-book me-1"></i>Teoría
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="#">
+                        <i class="fas fa-flag me-1"></i>Enunciado
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="practica_include.html">
+                        <i class="fas fa-pencil-alt me-1"></i>Práctica
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════
+     HERO
+════════════════════════════════════════════════════════ -->
+<header class="hero text-center">
+    <div class="container">
+        <p class="mb-2 opacity-75" style="letter-spacing:2px; font-size:.8rem; text-transform:uppercase;">
+            Práctica Formativa · Módulo 1 · Tema 1.12
+        </p>
+        <h1 class="display-4 fw-bold mb-2">Mini Blog de Recetas</h1>
+        <p class="lead mb-4">
+            Construye una aplicación PHP de múltiples páginas aplicando<br>
+            <code>include</code>, <code>require</code> y <code>require_once</code>
+        </p>
+        <div class="ficha">
+            <span><i class="fas fa-clock me-1"></i> 45 – 60 min</span>
+            <span><i class="fas fa-user me-1"></i> Individual</span>
+            <span><i class="fas fa-server me-1"></i> PHP 8+ local</span>
+            <span><i class="fas fa-star me-1 text-warning"></i> 100 puntos</span>
+        </div>
+    </div>
+</header>
+
+<div class="container py-5">
+
+    <!-- ════════════════════════════════════════════════════
+         SECCIÓN 1 — ¿QUÉ VAMOS A CONSTRUIR?
+    ════════════════════════════════════════════════════ -->
+    <div class="card-panel">
+        <h2 class="sec-title"><i class="fas fa-bullseye me-2"></i>¿Qué vamos a construir?</h2>
+
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-6">
+                <p class="lead mb-3">
+                    Un <strong>mini blog de recetas colombianas</strong> formado por dos páginas PHP
+                    que comparten un mismo <em>layout</em> (cabecera y pie de página)
+                    y utilizan funciones comunes definidas en un archivo de utilidades.
+                </p>
+                <p>
+                    La aplicación no usa base de datos: los datos de las recetas viven en un
+                    array PHP, igual que en muchos proyectos reales cuando se empieza a
+                    estructurar el código.
+                    El objetivo <strong>no es que quede visualmente elaborado</strong>,
+                    sino que los archivos estén <em>correctamente conectados</em>
+                    usando <code>include</code> y <code>require</code>.
+                </p>
+                <div class="row g-3 mt-1">
+                    <div class="col-sm-6">
+                        <div class="d-flex gap-2 align-items-start p-3 rounded border">
+                            <i class="fas fa-home text-primary mt-1"></i>
+                            <div>
+                                <strong class="d-block">index.php</strong>
+                                <span class="small text-muted">Lista todas las recetas disponibles con categoría, extracto y fecha.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="d-flex gap-2 align-items-start p-3 rounded border">
+                            <i class="fas fa-scroll text-success mt-1"></i>
+                            <div>
+                                <strong class="d-block">receta.php</strong>
+                                <span class="small text-muted">Muestra el detalle completo de la receta seleccionada.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mockup visual -->
+            <div class="col-lg-6">
+                <p class="text-muted small text-center mb-2">Así se verá <code>index.php</code> cuando esté terminado:</p>
+                <div class="mockup">
+                    <div class="mockup-bar">
+                        <div class="dot" style="background:#ff5f57"></div>
+                        <div class="dot" style="background:#febc2e"></div>
+                        <div class="dot" style="background:#28c840"></div>
+                        <div class="url">localhost:8000/practica/index.php</div>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="m-nav">
+                            <span class="brand">🍽 Recetas de Mamá</span>
+                            <span class="btn-sm-m">Inicio</span>
+                        </div>
+                        <div class="m-content">
+                            <h6 class="mb-3" style="font-size:.9rem">Todas las recetas</h6>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="m-card">
+                                        <span class="m-badge">Postres</span>
+                                        <p class="m-title">Arroz con leche</p>
+                                        <p class="m-text">Un postre clásico cremoso...</p>
+                                        <div class="m-footer-row">
+                                            <span class="m-date">15 de marzo de 2026</span>
+                                            <span class="m-btn">Ver receta</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="m-card">
+                                        <span class="m-badge">Sopas</span>
+                                        <p class="m-title">Ajiaco bogotano</p>
+                                        <p class="m-text">Sopa tradicional...</p>
+                                        <div class="m-footer-row">
+                                            <span class="m-date">20 de marzo de 2026</span>
+                                            <span class="m-btn">Ver receta</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="m-footer-bar">© 2026 — Recetas de Mamá por Tu Nombre</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════
+         SECCIÓN 2 — ARCHIVOS QUE DEBES CREAR
+    ════════════════════════════════════════════════════ -->
+    <div class="card-panel">
+        <h2 class="sec-title"><i class="fas fa-folder-open me-2"></i>Archivos que debes crear</h2>
+        <p class="mb-4">
+            Todos los archivos van dentro de una carpeta llamada <code>practica/</code>.
+            Los archivos de inicio ya están disponibles con los <code>TODO</code> marcados —
+            solo debes completarlos.
+        </p>
+
+        <div class="row g-4">
+            <div class="col-md-5">
+                <div class="tree">
+<span class="dir">practica/</span>
+│
+├── <span class="file">index.php</span>           <span class="note">← Página principal</span>
+├── <span class="file">receta.php</span>          <span class="note">← Detalle de receta</span>
+│
+├── <span class="dir">config/</span>
+│   └── <span class="file">app.php</span>         <span class="note">← Constantes del blog</span>
+│
+├── <span class="dir">lib/</span>
+│   └── <span class="file">helpers.php</span>     <span class="note">← Funciones PHP</span>
+│
+└── <span class="dir">vistas/</span>
+    ├── <span class="file">header.php</span>      <span class="note">← HTML de cabecera</span>
+    └── <span class="file">footer.php</span>      <span class="note">← HTML de pie</span></div>
+            </div>
+
+            <div class="col-md-7">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Archivo</th>
+                            <th>Rol</th>
+                            <th>Cómo se carga</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>config/app.php</code></td>
+                            <td>Define 4 constantes globales del blog</td>
+                            <td><code class="text-danger">require_once</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>lib/helpers.php</code></td>
+                            <td>Tres funciones reutilizables: <code>esc()</code>, <code>formatearFecha()</code>, <code>extracto()</code></td>
+                            <td><code class="text-danger">require_once</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>vistas/header.php</code></td>
+                            <td>Abre el HTML: <code>&lt;!DOCTYPE&gt;</code>, <code>&lt;head&gt;</code>, navbar</td>
+                            <td><code class="text-primary">include</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>vistas/footer.php</code></td>
+                            <td>Cierra el HTML: <code>&lt;footer&gt;</code>, <code>&lt;/body&gt;</code>, <code>&lt;/html&gt;</code></td>
+                            <td><code class="text-primary">include</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>index.php</code></td>
+                            <td>Lista las 4 recetas usando las funciones de helpers</td>
+                            <td>— (es una página)</td>
+                        </tr>
+                        <tr>
+                            <td><code>receta.php</code></td>
+                            <td>Muestra el detalle de una receta recibida por <code>$_GET</code></td>
+                            <td>— (es una página)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════
+         SECCIÓN 3 — CÓMO SE CONECTAN LOS ARCHIVOS
+    ════════════════════════════════════════════════════ -->
+    <div class="card-panel">
+        <h2 class="sec-title"><i class="fas fa-project-diagram me-2"></i>Cómo se conectan los archivos</h2>
+        <p class="mb-4">
+            Cada vez que el navegador pide <code>index.php</code> o <code>receta.php</code>,
+            PHP ejecuta este orden de carga:
+        </p>
+
+        <!-- Diagrama de flujo -->
+        <div class="flow-wrap mb-4">
+            <div class="flow-node fn-page">
+                <div class="fn-icon">🌐</div>
+                <strong>index.php</strong><br>
+                <em style="font-size:.75rem">o receta.php</em>
+                <span class="fn-keyword">Punto de entrada</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node fn-config">
+                <div class="fn-icon">⚙️</div>
+                <strong>config/app.php</strong>
+                <span class="fn-keyword">require_once</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node fn-helpers">
+                <div class="fn-icon">🔧</div>
+                <strong>lib/helpers.php</strong>
+                <span class="fn-keyword">require_once</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node fn-header">
+                <div class="fn-icon">🔝</div>
+                <strong>vistas/header.php</strong>
+                <span class="fn-keyword">include</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node fn-page" style="background:#e8d5ff;border-color:#8e44ad">
+                <div class="fn-icon">📄</div>
+                <strong>Contenido</strong><br>
+                <em style="font-size:.75rem">HTML + PHP</em>
+                <span class="fn-keyword">en la página</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node fn-footer">
+                <div class="fn-icon">🔚</div>
+                <strong>vistas/footer.php</strong>
+                <span class="fn-keyword">include</span>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="rule-card rc-yellow">
+                    <span class="rule-icon">💡</span>
+                    <div class="rule-body">
+                        <strong>¿Por qué <code>require_once</code> para config y helpers?</strong>
+                        <p class="mt-1">
+                            Estos archivos definen <strong>constantes y funciones</strong>.
+                            Si se cargan dos veces, PHP falla con
+                            <em>"Cannot redeclare…"</em>. El <code>_once</code> lo previene.
+                            Además son <strong>obligatorios</strong>: sin ellos la app no funciona,
+                            por eso <code>require</code> y no <code>include</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="rule-card rc-blue">
+                    <span class="rule-icon">💡</span>
+                    <div class="rule-body">
+                        <strong>¿Por qué <code>include</code> para header y footer?</strong>
+                        <p class="mt-1">
+                            Las vistas no definen funciones ni constantes, así que el riesgo
+                            de duplicados no aplica. Y aunque sean importantes,
+                            si un header falla el resto del contenido puede seguir mostrándose,
+                            por eso basta con <code>include</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════
+         SECCIÓN 4 — REPASO DE CONCEPTOS CLAVE
+    ════════════════════════════════════════════════════ -->
+    <div class="card-panel">
+        <h2 class="sec-title"><i class="fas fa-book-open me-2"></i>Repaso rápido de conceptos</h2>
+        <p class="mb-4">
+            Estos son los cuatro mecanismos que usarás. Si necesitas profundizar,
+            consulta la <a href="include_require.html">página de teoría</a>.
+        </p>
+
+        <div class="concept-grid">
+            <div class="concept-card cc-include">
+                <code class="text-primary">include</code>
+                <p>
+                    Inserta el archivo. Si no existe, emite un
+                    <strong>Warning</strong> y el script <strong>continúa</strong>.
+                    Úsalo para archivos <em>opcionales</em> (vistas, widgets).
+                </p>
+            </div>
+            <div class="concept-card cc-require">
+                <code class="text-danger">require</code>
+                <p>
+                    Inserta el archivo. Si no existe, lanza un
+                    <strong>Fatal Error</strong> y el script <strong>se detiene</strong>.
+                    Úsalo cuando el archivo es <em>indispensable</em>.
+                </p>
+            </div>
+            <div class="concept-card cc-inc-once">
+                <code class="text-primary">include_once</code>
+                <p>
+                    Igual que <code>include</code>, pero PHP <strong>recuerda</strong>
+                    si ya cargó ese archivo y lo omite la segunda vez.
+                    Evita redefinir funciones o clases.
+                </p>
+            </div>
+            <div class="concept-card cc-req-once">
+                <code class="text-success">require_once</code>
+                <p>
+                    La combinación más segura: <strong>obligatorio + sin duplicados</strong>.
+                    Es la que más se usa en proyectos reales para cargar
+                    configuración, clases y helpers.
+                </p>
+            </div>
+        </div>
+
+        <div class="mt-4 p-3 rounded border" style="background:#f8f9fa">
+            <p class="mb-2 fw-bold"><i class="fas fa-map-pin me-2 text-orange" style="color:var(--orange)"></i>Regla de las rutas — siempre usa <code>__DIR__</code></p>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div style="background:#fff5f5;border-left:4px solid var(--red);padding:10px 14px;border-radius:0 8px 8px 0">
+                        <span class="badge bg-danger mb-1">Evitar</span>
+                        <pre class="mb-0" style="font-size:.83rem;background:transparent">require 'config/app.php'; <span style="color:#aaa">// puede fallar</span></pre>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div style="background:#f0fff4;border-left:4px solid var(--green);padding:10px 14px;border-radius:0 8px 8px 0">
+                        <span class="badge bg-success mb-1">Correcto</span>
+                        <pre class="mb-0" style="font-size:.83rem;background:transparent">require __DIR__ . '/config/app.php';</pre>
+                    </div>
+                </div>
+            </div>
+            <p class="small text-muted mt-2 mb-0">
+                <code>__DIR__</code> es una constante mágica que siempre devuelve la ruta
+                absoluta del directorio donde está el script que la usa, sin importar
+                desde dónde se ejecute.
+            </p>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════
+         SECCIÓN 5 — LAS 6 TAREAS
+    ════════════════════════════════════════════════════ -->
+    <div class="card-panel">
+        <h2 class="sec-title"><i class="fas fa-tasks me-2"></i>Las 6 tareas</h2>
+        <p class="mb-4">
+            Cada tarea corresponde a un archivo. Los archivos ya existen en la carpeta
+            <code>practica/</code> con el código incompleto. Busca los <code>???</code> y reemplázalos.
+        </p>
+
+        <ul class="task-list">
+            <li>
+                <div class="task-num">1</div>
+                <div class="task-body">
+                    <strong>config/app.php — Definir las constantes del blog</strong>
+                    <span>
+                        Completa las 4 llamadas a <code>define()</code> para
+                        <code>BLOG_TITULO</code>, <code>BLOG_AUTOR</code>, <code>BLOG_ANIO</code> y
+                        <code>RECETAS_POR_PAGINA</code>.
+                        Este archivo no imprime nada.
+                    </span>
+                </div>
+            </li>
+            <li>
+                <div class="task-num">2</div>
+                <div class="task-body">
+                    <strong>lib/helpers.php — Implementar 3 funciones</strong>
+                    <span>
+                        <code>esc()</code> para escapar HTML,
+                        <code>formatearFecha()</code> para convertir <code>YYYY-MM-DD</code> a texto en español, y
+                        <code>extracto()</code> para recortar textos largos.
+                    </span>
+                </div>
+            </li>
+            <li>
+                <div class="task-num">3</div>
+                <div class="task-body">
+                    <strong>vistas/header.php — Construir la cabecera compartida</strong>
+                    <span>
+                        Completa el <code>&lt;title&gt;</code> combinando <code>$titulo</code> y
+                        <code>BLOG_TITULO</code>, y muestra <code>BLOG_TITULO</code> en el navbar.
+                    </span>
+                </div>
+            </li>
+            <li>
+                <div class="task-num">4</div>
+                <div class="task-body">
+                    <strong>vistas/footer.php — Construir el pie de página compartido</strong>
+                    <span>
+                        Usa las constantes <code>BLOG_ANIO</code>, <code>BLOG_TITULO</code> y
+                        <code>BLOG_AUTOR</code> para mostrar el crédito del blog.
+                    </span>
+                </div>
+            </li>
+            <li>
+                <div class="task-num">5</div>
+                <div class="task-body">
+                    <strong>index.php — Página principal con lista de recetas</strong>
+                    <span>
+                        Agrega los <code>require_once</code> e <code>include</code> correctos,
+                        luego usa <code>esc()</code>, <code>extracto()</code> y <code>formatearFecha()</code>
+                        dentro del bucle <code>foreach</code>.
+                    </span>
+                </div>
+            </li>
+            <li>
+                <div class="task-num">6</div>
+                <div class="task-body">
+                    <strong>receta.php — Página de detalle con validación</strong>
+                    <span>
+                        Agrega las cargas, obtén el <code>id</code> de <code>$_GET</code>,
+                        redirige a <code>index.php</code> si el id no existe, y muestra
+                        los ingredientes con <code>esc()</code>.
+                    </span>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════
+         SECCIÓN 6 — REGLAS DE ORO
+    ════════════════════════════════════════════════════ -->
+    <div class="card-panel">
+        <h2 class="sec-title"><i class="fas fa-medal me-2"></i>Reglas de oro para esta práctica</h2>
+
+        <div class="rule-card rc-green">
+            <span class="rule-icon">✅</span>
+            <div class="rule-body">
+                <strong>Usa <code>require_once</code> para config y helpers</strong>
+                <p>Son archivos críticos que definen constantes y funciones. Si se cargan dos veces, PHP falla.</p>
+            </div>
+        </div>
+        <div class="rule-card rc-blue">
+            <span class="rule-icon">✅</span>
+            <div class="rule-body">
+                <strong>Usa <code>include</code> para las vistas (header y footer)</strong>
+                <p>Las vistas solo contienen HTML. No definen funciones, por eso no hay riesgo de duplicados.</p>
+            </div>
+        </div>
+        <div class="rule-card rc-yellow">
+            <span class="rule-icon">✅</span>
+            <div class="rule-body">
+                <strong>Siempre construye las rutas con <code>__DIR__</code></strong>
+                <p>Las rutas relativas como <code>'config/app.php'</code> funcionan a veces, pero pueden fallar
+                dependiendo de desde dónde se ejecute el script. <code>__DIR__</code> siempre funciona.</p>
+            </div>
+        </div>
+        <div class="rule-card rc-yellow">
+            <span class="rule-icon">✅</span>
+            <div class="rule-body">
+                <strong>Define <code>$titulo</code> <em>antes</em> del <code>include</code> del header</strong>
+                <p>El header usa <code>$titulo</code> para el <code>&lt;title&gt;</code> de la página.
+                Si lo defines después, el header ya se ejecutó y no lo verá.</p>
+            </div>
+        </div>
+        <div class="rule-card rc-red">
+            <span class="rule-icon">❌</span>
+            <div class="rule-body">
+                <strong>No uses <code>echo</code> ni HTML en <code>config/app.php</code></strong>
+                <p>Un archivo de configuración no debe imprimir nada. Si lo hace, puede romper las cabeceras HTTP
+                antes de que las uses con <code>header()</code> en <code>receta.php</code>.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════
+         SECCIÓN 7 — CÓMO PROBAR TU SOLUCIÓN
+    ════════════════════════════════════════════════════ -->
+    <div class="card-panel">
+        <h2 class="sec-title"><i class="fas fa-terminal me-2"></i>Cómo arrancar y probar</h2>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-3">
+                    <span class="badge bg-dark me-2">1</span>Arranca el servidor PHP
+                </h6>
+                <div style="background:#1e1e2e;color:#a6e3a1;padding:16px 20px;border-radius:10px;font-family:monospace;font-size:.88rem">
+                    <span style="color:#585b70"># Entra a la carpeta practica/</span><br>
+                    cd practica<br><br>
+                    <span style="color:#585b70"># Arranca el servidor en el puerto 8000</span><br>
+                    php -S localhost:8000
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-3">
+                    <span class="badge bg-dark me-2">2</span>Abre en el navegador y verifica
+                </h6>
+                <ul class="list-group">
+                    <li class="list-group-item d-flex gap-2 align-items-center">
+                        <i class="fas fa-check-circle text-success"></i>
+                        <div>
+                            <code>localhost:8000/index.php</code>
+                            <span class="d-block small text-muted">Debe mostrar 4 tarjetas de recetas</span>
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex gap-2 align-items-center">
+                        <i class="fas fa-check-circle text-success"></i>
+                        <div>
+                            <code>localhost:8000/receta.php?id=ajiaco</code>
+                            <span class="d-block small text-muted">Debe mostrar el detalle del ajiaco</span>
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex gap-2 align-items-center">
+                        <i class="fas fa-check-circle text-success"></i>
+                        <div>
+                            <code>localhost:8000/receta.php?id=noexiste</code>
+                            <span class="d-block small text-muted">Debe redirigir a <code>index.php</code></span>
+                        </div>
+                    </li>
+                    <li class="list-group-item d-flex gap-2 align-items-center">
+                        <i class="fas fa-check-circle text-success"></i>
+                        <div>
+                            El <code>&lt;title&gt;</code> cambia entre páginas
+                            <span class="d-block small text-muted">Verifica en la pestaña del navegador</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="mt-4" style="background:#fff3cd;border-left:4px solid #ffc107;padding:14px 18px;border-radius:0 10px 10px 0">
+            <strong><i class="fas fa-bug me-2"></i>Si ves un error en pantalla</strong> — lee el mensaje completo.
+            PHP siempre indica el archivo y el número de línea donde ocurrió el problema.
+            Los errores más comunes en esta práctica son:
+            <ul class="mb-0 mt-2 small">
+                <li><strong>Warning: include(): Failed opening…</strong> → la ruta del archivo está mal escrita.</li>
+                <li><strong>Fatal error: Cannot redeclare…</strong> → estás usando <code>require</code> en lugar de <code>require_once</code> para un archivo que ya fue cargado.</li>
+                <li><strong>Undefined constant BLOG_TITULO</strong> → <code>config/app.php</code> aún no está cargado cuando el header intenta usarlo.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════
+         SECCIÓN 8 — ENTREGABLES Y EVALUACIÓN
+    ════════════════════════════════════════════════════ -->
+    <div class="card-panel">
+        <h2 class="sec-title"><i class="fas fa-clipboard-check me-2"></i>Qué debes entregar</h2>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-3">Entregables</h6>
+                <div class="entrega-item">
+                    <i class="fas fa-folder-open"></i>
+                    La carpeta <code>practica/</code> completa con los 6 archivos terminados
+                </div>
+                <div class="entrega-item">
+                    <i class="fas fa-terminal"></i>
+                    Captura de pantalla de <code>index.php</code> funcionando en el navegador
+                </div>
+                <div class="entrega-item">
+                    <i class="fas fa-scroll"></i>
+                    Captura de pantalla de <code>receta.php</code> con cualquier receta abierta
+                </div>
+                <div class="entrega-item">
+                    <i class="fas fa-share-square"></i>
+                    Captura del error/redirección al abrir <code>receta.php?id=falso</code>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-3">Distribución de puntos</h6>
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-dark">
+                        <tr><th>Componente</th><th class="text-center">Pts</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>config/app.php</code> — 4 constantes</td><td class="text-center">10</td></tr>
+                        <tr><td><code>lib/helpers.php</code> — 3 funciones correctas</td><td class="text-center">20</td></tr>
+                        <tr><td>Header y footer con constantes</td><td class="text-center">20</td></tr>
+                        <tr><td><code>index.php</code> — 4 tarjetas, funciones aplicadas</td><td class="text-center">20</td></tr>
+                        <tr><td><code>receta.php</code> — detalle + redirección</td><td class="text-center">20</td></tr>
+                        <tr><td>Uso correcto de <code>require_once</code> vs <code>include</code></td><td class="text-center">10</td></tr>
+                        <tr class="table-success fw-bold"><td>Total</td><td class="text-center">100</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════
+         CTA
+    ════════════════════════════════════════════════════ -->
+    <div class="cta-wrap">
+        <a href="include_require.html" class="btn btn-outline-primary btn-lg px-4 shadow-sm">
+            <i class="fas fa-book me-2"></i>Repasar la teoría
+        </a>
+        <a href="practica_include.html" class="btn btn-warning btn-lg px-5 shadow fw-bold" style="background:var(--orange);border-color:var(--orange);color:#fff">
+            <i class="fas fa-pencil-alt me-2"></i>Ir a la práctica (TODOs)
+        </a>
+        <a href="index.html" class="btn btn-outline-secondary btn-lg px-4 shadow-sm">
+            <i class="fas fa-home me-2"></i>Inicio del curso
+        </a>
+    </div>
+
+</div><!-- /container -->
+
+<footer class="bg-dark text-white py-4 mt-2">
+    <div class="container text-center">
+        <p class="mb-0">ADSO - Formación Profesional en PHP &copy; 2026</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

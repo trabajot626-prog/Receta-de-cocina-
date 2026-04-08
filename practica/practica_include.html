@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Práctica: include y require — Mini Blog de Recetas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color:  #e67e22;
+            --ok-color:      #27ae60;
+            --warn-color:    #c0392b;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; }
+
+        /* Hero */
+        .hero-section {
+            background: linear-gradient(135deg, #1a252f, #e67e22);
+            color: white;
+            padding: 55px 0 45px;
+            border-bottom: 5px solid var(--accent-color);
+        }
+
+        /* Tarjetas */
+        .section-card {
+            background: white;
+            border-radius: 14px;
+            border: none;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.07);
+            margin-bottom: 30px;
+        }
+
+        /* Pasos numerados */
+        .step-circle {
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .step-circle.done  { background: var(--ok-color); }
+        .step-circle.bonus { background: #8e44ad; }
+
+        /* Bloques de código */
+        .code-block {
+            background: #1e1e2e;
+            color: #cdd6f4;
+            padding: 18px 20px;
+            border-radius: 10px;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        .code-header {
+            background: #313244;
+            color: #a6adc8;
+            padding: 6px 16px;
+            border-radius: 10px 10px 0 0;
+            font-size: 0.78rem;
+            font-family: monospace;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .code-header + .code-block { border-radius: 0 0 10px 10px; }
+
+        /* Colores sintaxis */
+        .kw  { color: #cba6f7; }
+        .str { color: #a6e3a1; }
+        .fn  { color: #89b4fa; }
+        .vr  { color: #f38ba8; }
+        .cm  { color: #585b70; font-style: italic; }
+        .ph  { color: #fab387; }      /* path / placeholder */
+        .todo{ color: #f9e2af; font-weight: bold; }
+
+        /* Árbol de archivos */
+        .file-tree {
+            background: #1e1e2e;
+            color: #cdd6f4;
+            padding: 18px 22px;
+            border-radius: 10px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.87rem;
+            line-height: 1.9;
+        }
+        .file-tree .dir  { color: #89b4fa; }
+        .file-tree .file { color: #a6e3a1; }
+        .file-tree .todo-f{ color: #f9e2af; font-weight: bold; }
+        .file-tree .note { color: #585b70; }
+
+        /* Cajas informativas */
+        .tip-box  { border-left: 5px solid var(--ok-color);  background: #f0fff4; padding: 14px 18px; border-radius: 0 10px 10px 0; }
+        .warn-box { border-left: 5px solid var(--warn-color); background: #fff5f5; padding: 14px 18px; border-radius: 0 10px 10px 0; }
+        .info-box { border-left: 5px solid #2980b9;           background: #eaf4fb; padding: 14px 18px; border-radius: 0 10px 10px 0; }
+
+        /* Checklist de evaluación */
+        .check-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .check-item:last-child { border-bottom: none; }
+        .check-box  { width: 22px; height: 22px; border: 2px solid #ccc; border-radius: 4px; flex-shrink: 0; margin-top: 1px; }
+
+        /* Sidebar */
+        .sidebar-nav { position: sticky; top: 80px; }
+        .sidebar-nav .nav-link { color: #555; font-size: 0.85rem; padding: 5px 8px; border-radius: 6px; }
+        .sidebar-nav .nav-link:hover { background: #f0e6d3; color: var(--accent-color); }
+        .sidebar-nav .nav-link.active { background: var(--accent-color); color: white; }
+
+        /* Badge de dificultad */
+        .badge-easy   { background: #27ae60; }
+        .badge-medium { background: #e67e22; }
+        .badge-hard   { background: #8e44ad; }
+
+        /* Tabla de criterios */
+        .criteria-table thead { background: #2c3e50; color: white; }
+        .criteria-table td, .criteria-table th { vertical-align: middle; }
+
+        @media (max-width: 991px) { .sidebar-nav { display: none; } }
+    </style>
+</head>
+<body>
+
+<!-- ─── Navbar ─────────────────────────────────────────── -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="index.html">ADSO <span class="text-info">PHP</span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="include_require.html">
+                    <i class="fas fa-book me-1"></i>Teoría: include / require</a></li>
+                <li class="nav-item"><a class="nav-link active" href="#">
+                    <i class="fas fa-pencil-alt me-1"></i>Práctica</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- ─── Hero ───────────────────────────────────────────── -->
+<header class="hero-section text-center">
+    <div class="container">
+        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill mb-3 fs-6">
+            <i class="fas fa-pencil-alt me-2"></i>Práctica guiada
+        </span>
+        <h1 class="display-4 fw-bold">Mini Blog de Recetas</h1>
+        <p class="lead mt-2 mb-0">
+            Construye una aplicación PHP real aplicando <code>include</code>, <code>require</code>
+            y <code>require_once</code>
+        </p>
+    </div>
+</header>
+
+<!-- ─── Layout principal ───────────────────────────────── -->
+<div class="container-fluid my-5">
+<div class="row">
+
+    <!-- Sidebar -->
+    <div class="col-lg-2 d-none d-lg-block ps-4">
+        <nav class="sidebar-nav">
+            <p class="text-uppercase fw-bold text-muted small mb-2">Contenido</p>
+            <div class="nav flex-column">
+                <a class="nav-link" href="#contexto">Contexto</a>
+                <a class="nav-link" href="#estructura">Estructura</a>
+                <a class="nav-link" href="#paso1">Paso 1 · Config</a>
+                <a class="nav-link" href="#paso2">Paso 2 · Helpers</a>
+                <a class="nav-link" href="#paso3">Paso 3 · Header</a>
+                <a class="nav-link" href="#paso4">Paso 4 · Footer</a>
+                <a class="nav-link" href="#paso5">Paso 5 · Index</a>
+                <a class="nav-link" href="#paso6">Paso 6 · Receta</a>
+                <a class="nav-link" href="#bonus">Reto Bonus</a>
+                <a class="nav-link" href="#criterios">Criterios</a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Contenido principal -->
+    <div class="col-lg-10 px-4 px-lg-5">
+
+        <!-- ══ CONTEXTO ══════════════════════════════════ -->
+        <section id="contexto">
+            <div class="card section-card p-4 p-lg-5">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <i class="fas fa-utensils fa-2x text-warning"></i>
+                    <div>
+                        <h2 class="mb-0">El escenario</h2>
+                        <span class="text-muted small">¿Qué vamos a construir?</span>
+                    </div>
+                </div>
+                <p class="lead">
+                    Vas a crear un <strong>Mini Blog de Recetas</strong> compuesto por varias páginas PHP.
+                    El objetivo <em>no</em> es que quede bonito visualmente, sino que la
+                    <strong>estructura de archivos esté correctamente organizada</strong> usando
+                    <code>include</code> y <code>require</code>.
+                </p>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 text-center h-100">
+                            <i class="fas fa-home fa-2x text-primary mb-2"></i>
+                            <h6>index.php</h6>
+                            <p class="small text-muted">Lista todas las recetas disponibles con su nombre, categoría y fecha.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 text-center h-100">
+                            <i class="fas fa-scroll fa-2x text-success mb-2"></i>
+                            <h6>receta.php</h6>
+                            <p class="small text-muted">Muestra el detalle de una receta específica recibida por <code>$_GET</code>.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 text-center h-100">
+                            <i class="fas fa-cogs fa-2x text-warning mb-2"></i>
+                            <h6>Archivos de soporte</h6>
+                            <p class="small text-muted">Config, helpers, header y footer compartidos por ambas páginas.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-box mt-4">
+                    <strong><i class="fas fa-clock me-2"></i>Tiempo estimado:</strong> 45 – 60 minutos &nbsp;|&nbsp;
+                    <strong><i class="fas fa-user me-2"></i>Modalidad:</strong> Individual &nbsp;|&nbsp;
+                    <strong><i class="fas fa-server me-2"></i>Requisito:</strong> Servidor PHP local (<code>php -S localhost:8000</code>)
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ ESTRUCTURA ════════════════════════════════ -->
+        <section id="estructura" class="mt-4">
+            <div class="card section-card p-4 p-lg-5">
+                <h2 class="mb-1"><i class="fas fa-folder-open me-2 text-warning"></i>Estructura de archivos</h2>
+                <p class="text-muted mb-4">Esta es la estructura completa que debes crear dentro de la carpeta <code>practica/</code>.</p>
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="file-tree">
+<span class="dir">practica/</span>
+├── <span class="todo-f">index.php</span>              <span class="note">← Ejercicio 5</span>
+├── <span class="todo-f">receta.php</span>             <span class="note">← Ejercicio 6</span>
+│
+├── <span class="dir">config/</span>
+│   └── <span class="todo-f">app.php</span>            <span class="note">← Ejercicio 1</span>
+│
+├── <span class="dir">lib/</span>
+│   └── <span class="todo-f">helpers.php</span>        <span class="note">← Ejercicio 2</span>
+│
+└── <span class="dir">vistas/</span>
+    ├── <span class="todo-f">header.php</span>         <span class="note">← Ejercicio 3</span>
+    └── <span class="todo-f">footer.php</span>         <span class="note">← Ejercicio 4</span></div>
+                    </div>
+                    <div class="col-md-6 d-flex flex-column gap-3">
+                        <div class="tip-box">
+                            <strong><i class="fas fa-terminal me-2"></i>Crea la estructura con estos comandos:</strong>
+                            <div class="code-header mt-2"><span>Terminal</span></div>
+                            <div class="code-block">mkdir -p practica/config practica/lib practica/vistas
+cd practica</div>
+                        </div>
+                        <div class="warn-box">
+                            <strong><i class="fas fa-exclamation-triangle me-2"></i>Importante:</strong>
+                            Usa siempre <code>__DIR__</code> para construir las rutas de tus <code>include</code> y <code>require</code>.
+                            Las rutas relativas pueden fallar dependiendo de desde dónde se llame el script.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ PASO 1 — CONFIG ═══════════════════════════ -->
+        <section id="paso1" class="mt-4">
+            <div class="card section-card p-4 p-lg-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="step-circle">1</div>
+                    <div>
+                        <h3 class="mb-0">Archivo de configuración</h3>
+                        <span class="badge badge-easy text-white">Fácil</span>
+                    </div>
+                </div>
+
+                <p>
+                    Crea el archivo <code>config/app.php</code>. Este archivo <strong>no imprime nada</strong>,
+                    solo define constantes con la configuración del blog. Será cargado con
+                    <code>require_once</code> desde cualquier página.
+                </p>
+
+                <h5 class="mt-3">Tu tarea — completa los <span class="text-warning">TODO</span>:</h5>
+                <div class="code-header"><span>config/app.php</span><i class="fas fa-code"></i></div>
+                <div class="code-block"><span class="cm">&lt;?php</span>
+<span class="cm">// config/app.php — Configuración central del blog</span>
+
+<span class="cm">// TODO 1: Define la constante BLOG_TITULO con el nombre de tu blog</span>
+<span class="todo">define('BLOG_TITULO', '???');</span>
+
+<span class="cm">// TODO 2: Define la constante BLOG_AUTOR con tu nombre</span>
+<span class="todo">define('BLOG_AUTOR', '???');</span>
+
+<span class="cm">// TODO 3: Define la constante BLOG_ANIO con el año actual (número, no texto)</span>
+<span class="todo">define('BLOG_ANIO', ???);</span>
+
+<span class="cm">// TODO 4: Define la constante RECETAS_POR_PAGINA con el valor 5</span>
+<span class="todo">define('RECETAS_POR_PAGINA', ???);</span></div>
+
+                <div class="tip-box mt-3">
+                    <strong><i class="fas fa-lightbulb me-2"></i>Pista:</strong>
+                    Las constantes definidas con <code>define()</code> son globales: estarán disponibles
+                    en cualquier archivo que cargue <code>config/app.php</code>, sin necesidad de pasarlas como variables.
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ PASO 2 — HELPERS ══════════════════════════ -->
+        <section id="paso2" class="mt-4">
+            <div class="card section-card p-4 p-lg-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="step-circle">2</div>
+                    <div>
+                        <h3 class="mb-0">Librería de funciones</h3>
+                        <span class="badge badge-medium text-white">Medio</span>
+                    </div>
+                </div>
+
+                <p>
+                    Crea <code>lib/helpers.php</code> con tres funciones reutilizables.
+                    Este archivo se cargará con <code>require_once</code> para evitar
+                    redefiniciones si se incluye desde múltiples archivos.
+                </p>
+
+                <h5 class="mt-3">Tu tarea:</h5>
+                <div class="code-header"><span>lib/helpers.php</span><i class="fas fa-code"></i></div>
+                <div class="code-block"><span class="kw">&lt;?php</span>
+<span class="cm">// lib/helpers.php — Funciones reutilizables del blog</span>
+
+<span class="cm">/**
+ * TODO 5: Implementa esta función.
+ * Recibe un string y devuelve la versión segura para mostrar en HTML.
+ * Usa htmlspecialchars() con ENT_QUOTES y UTF-8.
+ */</span>
+<span class="kw">function</span> <span class="fn">esc</span>(string <span class="vr">$texto</span>): string {
+    <span class="todo">// tu código aquí</span>
+}
+
+<span class="cm">/**
+ * TODO 6: Implementa esta función.
+ * Recibe una fecha en formato 'YYYY-MM-DD' y la devuelve como 'DD de MES de YYYY'.
+ * Ejemplo: '2026-04-06' → '6 de abril de 2026'
+ * Pista: usa strtotime() + setlocale() + strftime(), o date() con un array de meses.
+ */</span>
+<span class="kw">function</span> <span class="fn">formatearFecha</span>(string <span class="vr">$fecha</span>): string {
+    <span class="vr">$meses</span> = [
+        <span class="str">'enero'</span>,<span class="str">'febrero'</span>,<span class="str">'marzo'</span>,<span class="str">'abril'</span>,<span class="str">'mayo'</span>,<span class="str">'junio'</span>,
+        <span class="str">'julio'</span>,<span class="str">'agosto'</span>,<span class="str">'septiembre'</span>,<span class="str">'octubre'</span>,<span class="str">'noviembre'</span>,<span class="str">'diciembre'</span>
+    ];
+    <span class="todo">// tu código aquí — usa $meses[mes-1] para obtener el nombre</span>
+}
+
+<span class="cm">/**
+ * TODO 7: Implementa esta función.
+ * Recibe un texto largo y un número máximo de caracteres.
+ * Si el texto supera ese máximo, lo recorta y agrega '...' al final.
+ * Si no lo supera, lo devuelve tal cual.
+ */</span>
+<span class="kw">function</span> <span class="fn">extracto</span>(string <span class="vr">$texto</span>, int <span class="vr">$max</span> = 100): string {
+    <span class="todo">// tu código aquí — pista: strlen() y substr()</span>
+}</div>
+
+                <div class="row g-3 mt-3">
+                    <div class="col-md-6">
+                        <div class="info-box">
+                            <strong>Resultado esperado de cada función:</strong>
+                            <ul class="mb-0 mt-2 small">
+                                <li><code>esc('&lt;b&gt;Hola&lt;/b&gt;')</code> → <code>&amp;lt;b&amp;gt;Hola&amp;lt;/b&amp;gt;</code></li>
+                                <li><code>formatearFecha('2026-04-06')</code> → <code>6 de abril de 2026</code></li>
+                                <li><code>extracto('Texto largo...', 10)</code> → <code>Texto larg...</code></li>
+                                <li><code>extracto('Corto', 10)</code> → <code>Corto</code></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="warn-box">
+                            <strong><i class="fas fa-exclamation-triangle me-2"></i>¿Por qué <code>require_once</code>?</strong><br>
+                            <code>index.php</code> y <code>receta.php</code> ambos cargan <code>helpers.php</code>.
+                            Si ambos también cargan algún archivo que <em>también</em> cargue helpers,
+                            sin <code>_once</code> PHP intentaría redefinir las funciones y lanzaría un <em>Fatal Error</em>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ PASO 3 — HEADER ═══════════════════════════ -->
+        <section id="paso3" class="mt-4">
+            <div class="card section-card p-4 p-lg-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="step-circle">3</div>
+                    <div>
+                        <h3 class="mb-0">Vista: Header</h3>
+                        <span class="badge badge-easy text-white">Fácil</span>
+                    </div>
+                </div>
+
+                <p>
+                    Crea <code>vistas/header.php</code>. Este archivo será incluido al inicio de
+                    <strong>todas las páginas</strong> del blog. Debe usar la constante
+                    <code>BLOG_TITULO</code> y la variable <code>$titulo</code> (definida en cada página
+                    antes del include).
+                </p>
+
+                <h5 class="mt-3">Tu tarea:</h5>
+                <div class="code-header"><span>vistas/header.php</span><i class="fas fa-code"></i></div>
+                <div class="code-block"><span class="cm">&lt;!-- vistas/header.php --&gt;</span>
+<span class="str">&lt;!DOCTYPE html&gt;</span>
+<span class="str">&lt;html lang="es"&gt;</span>
+<span class="str">&lt;head&gt;</span>
+    <span class="str">&lt;meta charset="UTF-8"&gt;</span>
+    <span class="str">&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</span>
+
+    <span class="cm">&lt;!-- TODO 8: El título del &lt;title&gt; debe combinar $titulo y BLOG_TITULO
+         Resultado esperado: "Arroz con leche | Recetas de Mamá" --&gt;</span>
+    <span class="str">&lt;title&gt;</span><span class="todo">&lt;?= ??? ?&gt;</span><span class="str">&lt;/title&gt;</span>
+
+    <span class="str">&lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"&gt;</span>
+<span class="str">&lt;/head&gt;</span>
+<span class="str">&lt;body class="bg-light"&gt;</span>
+
+<span class="str">&lt;nav class="navbar navbar-dark bg-dark shadow mb-4"&gt;</span>
+    <span class="str">&lt;div class="container"&gt;</span>
+
+        <span class="cm">&lt;!-- TODO 9: Muestra BLOG_TITULO como el nombre del blog en el navbar --&gt;</span>
+        <span class="str">&lt;a class="navbar-brand fw-bold" href="index.php"&gt;</span><span class="todo">&lt;?= ??? ?&gt;</span><span class="str">&lt;/a&gt;</span>
+
+        <span class="str">&lt;div&gt;</span>
+            <span class="str">&lt;a href="index.php" class="btn btn-sm btn-outline-light me-2"&gt;Inicio&lt;/a&gt;</span>
+        <span class="str">&lt;/div&gt;</span>
+    <span class="str">&lt;/div&gt;</span>
+<span class="str">&lt;/nav&gt;</span>
+
+<span class="str">&lt;div class="container py-2"&gt;</span></div>
+
+                <div class="tip-box mt-3">
+                    <strong><i class="fas fa-lightbulb me-2"></i>Recuerda:</strong>
+                    La variable <code>$titulo</code> debe estar definida en la página
+                    <em>antes</em> de llamar al <code>include</code>. Las constantes como
+                    <code>BLOG_TITULO</code> están disponibles globalmente sin necesidad de declarar nada.
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ PASO 4 — FOOTER ═══════════════════════════ -->
+        <section id="paso4" class="mt-4">
+            <div class="card section-card p-4 p-lg-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="step-circle">4</div>
+                    <div>
+                        <h3 class="mb-0">Vista: Footer</h3>
+                        <span class="badge badge-easy text-white">Fácil</span>
+                    </div>
+                </div>
+
+                <p>
+                    Crea <code>vistas/footer.php</code>. Cierra el layout HTML y muestra
+                    el nombre del autor y el año, usando las constantes del config.
+                </p>
+
+                <div class="code-header"><span>vistas/footer.php</span><i class="fas fa-code"></i></div>
+                <div class="code-block"><span class="cm">&lt;!-- vistas/footer.php --&gt;</span>
+
+<span class="str">&lt;/div&gt;</span><span class="cm">&lt;!-- /container --&gt;</span>
+
+<span class="str">&lt;footer class="bg-dark text-white text-center py-3 mt-5"&gt;</span>
+    <span class="str">&lt;p class="mb-0 small"&gt;</span>
+        <span class="cm">&lt;!-- TODO 10: Muestra "© ANIO — BLOG_TITULO por BLOG_AUTOR"
+             Ejemplo: © 2026 — Recetas de Mamá por Juan Pérez --&gt;</span>
+        <span class="str">&amp;copy;</span> <span class="todo">&lt;?= ??? ?&gt;</span> &mdash; <span class="todo">&lt;?= ??? ?&gt;</span> <span class="str">por</span> <span class="todo">&lt;?= ??? ?&gt;</span>
+    <span class="str">&lt;/p&gt;</span>
+<span class="str">&lt;/footer&gt;</span>
+
+<span class="str">&lt;script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"&gt;&lt;/script&gt;</span>
+<span class="str">&lt;/body&gt;</span>
+<span class="str">&lt;/html&gt;</span></div>
+            </div>
+        </section>
+
+        <!-- ══ PASO 5 — INDEX ════════════════════════════ -->
+        <section id="paso5" class="mt-4">
+            <div class="card section-card p-4 p-lg-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="step-circle">5</div>
+                    <div>
+                        <h3 class="mb-0">Página principal — index.php</h3>
+                        <span class="badge badge-medium text-white">Medio</span>
+                    </div>
+                </div>
+
+                <p>
+                    Crea la página principal del blog. Debe cargar la configuración y los helpers,
+                    e incluir el header y footer. El array <code>$recetas</code> ya está provisto —
+                    solo debes completar los <code>require</code>/<code>include</code> y el loop de renderizado.
+                </p>
+
+                <div class="code-header"><span>index.php</span><i class="fas fa-code"></i></div>
+                <div class="code-block"><span class="kw">&lt;?php</span>
+<span class="cm">// ── 1. Carga de dependencias ─────────────────────────────</span>
+
+<span class="cm">// TODO 11: Carga config/app.php con require_once usando __DIR__</span>
+<span class="todo">???</span>
+
+<span class="cm">// TODO 12: Carga lib/helpers.php con require_once usando __DIR__</span>
+<span class="todo">???</span>
+
+<span class="cm">// ── 2. Datos ─────────────────────────────────────────────</span>
+<span class="vr">$titulo</span> = <span class="str">'Todas las recetas'</span>;
+
+<span class="vr">$recetas</span> = [
+    [<span class="str">'id'</span> => <span class="str">'arroz-leche'</span>,  <span class="str">'nombre'</span> => <span class="str">'Arroz con leche'</span>,    <span class="str">'categoria'</span> => <span class="str">'Postres'</span>,  <span class="str">'fecha'</span> => <span class="str">'2026-03-15'</span>, <span class="str">'descripcion'</span> => <span class="str">'Un postre clásico cremoso con leche, arroz, canela y azúcar morena.'</span>],
+    [<span class="str">'id'</span> => <span class="str">'ajiaco'</span>,       <span class="str">'nombre'</span> => <span class="str">'Ajiaco bogotano'</span>,    <span class="str">'categoria'</span> => <span class="str">'Sopas'</span>,    <span class="str">'fecha'</span> => <span class="str">'2026-03-20'</span>, <span class="str">'descripcion'</span> => <span class="str">'Sopa tradicional colombiana con tres tipos de papas y pollo.'</span>],
+    [<span class="str">'id'</span> => <span class="str">'bandeja-paisa'</span>,<span class="str">'nombre'</span> => <span class="str">'Bandeja paisa'</span>,      <span class="str">'categoria'</span> => <span class="str">'Platos fuertes'</span>, <span class="str">'fecha'</span> => <span class="str">'2026-04-01'</span>, <span class="str">'descripcion'</span> => <span class="str">'El plato insignia de la región antioqueña, completo y contundente.'</span>],
+    [<span class="str">'id'</span> => <span class="str">'empanadas'</span>,    <span class="str">'nombre'</span> => <span class="str">'Empanadas de pipián'</span>, <span class="str">'categoria'</span> => <span class="str">'Snacks'</span>,   <span class="str">'fecha'</span> => <span class="str">'2026-04-03'</span>, <span class="str">'descripcion'</span> => <span class="str">'Empanadas fritas rellenas de papa y maíz, con salsa de maní.'</span>],
+];
+
+<span class="cm">// TODO 13: Incluye vistas/header.php con include y __DIR__
+//          (include, no require, porque si el header falla aún podemos mostrar algo)</span>
+<span class="todo">???</span>
+<span class="kw">?&gt;</span>
+
+<span class="str">&lt;h1 class="mb-4"&gt;</span><span class="kw">&lt;?=</span> <span class="fn">esc</span>(<span class="vr">$titulo</span>) <span class="kw">?&gt;</span><span class="str">&lt;/h1&gt;</span>
+
+<span class="str">&lt;div class="row g-4"&gt;</span>
+<span class="kw">&lt;?php</span> <span class="kw">foreach</span> (<span class="vr">$recetas</span> <span class="kw">as</span> <span class="vr">$receta</span>): <span class="kw">?&gt;</span>
+    <span class="str">&lt;div class="col-md-6"&gt;</span>
+        <span class="str">&lt;div class="card shadow-sm h-100"&gt;</span>
+            <span class="str">&lt;div class="card-body"&gt;</span>
+                <span class="str">&lt;span class="badge bg-secondary mb-2"&gt;</span>
+                    <span class="cm">&lt;!-- TODO 14: Muestra $receta['categoria'] escapada con esc() --&gt;</span>
+                    <span class="todo">&lt;?= ??? ?&gt;</span>
+                <span class="str">&lt;/span&gt;</span>
+
+                <span class="str">&lt;h5 class="card-title"&gt;</span>
+                    <span class="cm">&lt;!-- TODO 15: Muestra $receta['nombre'] escapada con esc() --&gt;</span>
+                    <span class="todo">&lt;?= ??? ?&gt;</span>
+                <span class="str">&lt;/h5&gt;</span>
+
+                <span class="str">&lt;p class="card-text text-muted small"&gt;</span>
+                    <span class="cm">&lt;!-- TODO 16: Muestra un extracto de la descripción (máx 80 caracteres) --&gt;</span>
+                    <span class="todo">&lt;?= ??? ?&gt;</span>
+                <span class="str">&lt;/p&gt;</span>
+
+                <span class="str">&lt;div class="d-flex justify-content-between align-items-center"&gt;</span>
+                    <span class="str">&lt;small class="text-muted"&gt;</span>
+                        <span class="cm">&lt;!-- TODO 17: Muestra la fecha formateada con formatearFecha() --&gt;</span>
+                        <span class="todo">&lt;?= ??? ?&gt;</span>
+                    <span class="str">&lt;/small&gt;</span>
+                    <span class="str">&lt;a href="receta.php?id=</span><span class="kw">&lt;?=</span> <span class="fn">esc</span>(<span class="vr">$receta</span>[<span class="str">'id'</span>]) <span class="kw">?&gt;</span><span class="str">" class="btn btn-sm btn-primary"&gt;</span>
+                        Ver receta
+                    <span class="str">&lt;/a&gt;</span>
+                <span class="str">&lt;/div&gt;</span>
+            <span class="str">&lt;/div&gt;</span>
+        <span class="str">&lt;/div&gt;</span>
+    <span class="str">&lt;/div&gt;</span>
+<span class="kw">&lt;?php</span> <span class="kw">endforeach</span>; <span class="kw">?&gt;</span>
+<span class="str">&lt;/div&gt;</span>
+
+<span class="kw">&lt;?php</span>
+<span class="cm">// TODO 18: Incluye vistas/footer.php con include y __DIR__</span>
+<span class="todo">???</span>
+<span class="kw">?&gt;</span></div>
+            </div>
+        </section>
+
+        <!-- ══ PASO 6 — RECETA ═══════════════════════════ -->
+        <section id="paso6" class="mt-4">
+            <div class="card section-card p-4 p-lg-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="step-circle">6</div>
+                    <div>
+                        <h3 class="mb-0">Página de detalle — receta.php</h3>
+                        <span class="badge badge-medium text-white">Medio</span>
+                    </div>
+                </div>
+
+                <p>
+                    Esta página recibe el <code>id</code> de la receta por <code>$_GET</code>
+                    y muestra su información completa. Debes manejar el caso en que el <code>id</code>
+                    no exista en el array.
+                </p>
+
+                <div class="code-header"><span>receta.php</span><i class="fas fa-code"></i></div>
+                <div class="code-block"><span class="kw">&lt;?php</span>
+<span class="cm">// TODO 19: Carga config/app.php con require_once y __DIR__</span>
+<span class="todo">???</span>
+
+<span class="cm">// TODO 20: Carga lib/helpers.php con require_once y __DIR__</span>
+<span class="todo">???</span>
+
+<span class="cm">// ── Datos de recetas (en la práctica, vendría de una BD) ──</span>
+<span class="vr">$catalogo</span> = [
+    <span class="str">'arroz-leche'</span>   => [
+        <span class="str">'nombre'</span>      => <span class="str">'Arroz con leche'</span>,
+        <span class="str">'categoria'</span>   => <span class="str">'Postres'</span>,
+        <span class="str">'fecha'</span>       => <span class="str">'2026-03-15'</span>,
+        <span class="str">'descripcion'</span> => <span class="str">'Un postre clásico cremoso con leche, arroz, canela y azúcar morena. Perfecto para el frío.'</span>,
+        <span class="str">'ingredientes'</span>=> [<span class="str">'1 taza de arroz'</span>, <span class="str">'1 litro de leche'</span>, <span class="str">'1 astilla de canela'</span>, <span class="str">'Azúcar al gusto'</span>],
+    ],
+    <span class="str">'ajiaco'</span>        => [
+        <span class="str">'nombre'</span>      => <span class="str">'Ajiaco bogotano'</span>,
+        <span class="str">'categoria'</span>   => <span class="str">'Sopas'</span>,
+        <span class="str">'fecha'</span>       => <span class="str">'2026-03-20'</span>,
+        <span class="str">'descripcion'</span> => <span class="str">'Sopa tradicional colombiana con tres tipos de papas, pollo y guasca. Símbolo de Bogotá.'</span>,
+        <span class="str">'ingredientes'</span>=> [<span class="str">'Papa criolla'</span>, <span class="str">'Papa pastusa'</span>, <span class="str">'Papa sabanera'</span>, <span class="str">'Pechuga de pollo'</span>, <span class="str">'Guasca'</span>],
+    ],
+    <span class="str">'bandeja-paisa'</span> => [
+        <span class="str">'nombre'</span>      => <span class="str">'Bandeja paisa'</span>,
+        <span class="str">'categoria'</span>   => <span class="str">'Platos fuertes'</span>,
+        <span class="str">'fecha'</span>       => <span class="str">'2026-04-01'</span>,
+        <span class="str">'descripcion'</span> => <span class="str">'El plato insignia de la región antioqueña: frijoles, carne molida, chicharrón y más.'</span>,
+        <span class="str">'ingredientes'</span>=> [<span class="str">'Frijoles rojos'</span>, <span class="str">'Carne molida'</span>, <span class="str">'Chicharrón'</span>, <span class="str">'Arroz blanco'</span>, <span class="str">'Huevo frito'</span>, <span class="str">'Aguacate'</span>],
+    ],
+    <span class="str">'empanadas'</span>     => [
+        <span class="str">'nombre'</span>      => <span class="str">'Empanadas de pipián'</span>,
+        <span class="str">'categoria'</span>   => <span class="str">'Snacks'</span>,
+        <span class="str">'fecha'</span>       => <span class="str">'2026-04-03'</span>,
+        <span class="str">'descripcion'</span> => <span class="str">'Empanadas fritas de masa de maíz rellenas de papa y hogao, con salsa de maní.'</span>,
+        <span class="str">'ingredientes'</span>=> [<span class="str">'Masa de maíz'</span>, <span class="str">'Papa'</span>, <span class="str">'Hogao'</span>, <span class="str">'Maní tostado'</span>],
+    ],
+];
+
+<span class="cm">// ── Obtener y validar el id recibido por GET ──────────────</span>
+
+<span class="cm">// TODO 21: Obtén el id de $_GET usando el operador null coalesce (??)
+//          Si no viene ningún id, que sea un string vacío ''</span>
+<span class="vr">$id</span> = <span class="todo">???</span>;
+
+<span class="cm">// TODO 22: Verifica si el $id existe como clave en $catalogo.
+//          Si NO existe, redirige al usuario a index.php con header() y exit.
+//          Función a usar: array_key_exists()</span>
+<span class="kw">if</span> (<span class="todo">???</span>) {
+    <span class="todo">???</span>
+}
+
+<span class="vr">$receta</span> = <span class="vr">$catalogo</span>[<span class="vr">$id</span>];
+<span class="vr">$titulo</span> = <span class="vr">$receta</span>[<span class="str">'nombre'</span>];
+
+<span class="cm">// TODO 23: Incluye vistas/header.php</span>
+<span class="todo">???</span>
+<span class="kw">?&gt;</span>
+
+<span class="str">&lt;a href="index.php" class="btn btn-outline-secondary btn-sm mb-4"&gt;</span>
+    <span class="str">&amp;larr; Volver a todas las recetas</span>
+<span class="str">&lt;/a&gt;</span>
+
+<span class="str">&lt;div class="card shadow-sm p-4"&gt;</span>
+    <span class="str">&lt;span class="badge bg-secondary mb-2"&gt;</span><span class="kw">&lt;?=</span> <span class="fn">esc</span>(<span class="vr">$receta</span>[<span class="str">'categoria'</span>]) <span class="kw">?&gt;</span><span class="str">&lt;/span&gt;</span>
+
+    <span class="str">&lt;h1&gt;</span><span class="kw">&lt;?=</span> <span class="fn">esc</span>(<span class="vr">$receta</span>[<span class="str">'nombre'</span>]) <span class="kw">?&gt;</span><span class="str">&lt;/h1&gt;</span>
+
+    <span class="str">&lt;p class="text-muted"&gt;</span>
+        <span class="str">&lt;i class="fas fa-calendar me-1"&gt;&lt;/i&gt;</span>
+        <span class="cm">&lt;!-- TODO 24: Muestra la fecha formateada con formatearFecha() --&gt;</span>
+        <span class="todo">&lt;?= ??? ?&gt;</span>
+    <span class="str">&lt;/p&gt;</span>
+
+    <span class="str">&lt;p class="lead mt-3"&gt;</span><span class="kw">&lt;?=</span> <span class="fn">esc</span>(<span class="vr">$receta</span>[<span class="str">'descripcion'</span>]) <span class="kw">?&gt;</span><span class="str">&lt;/p&gt;</span>
+
+    <span class="str">&lt;h5 class="mt-4"&gt;Ingredientes&lt;/h5&gt;</span>
+    <span class="str">&lt;ul&gt;</span>
+    <span class="kw">&lt;?php</span> <span class="kw">foreach</span> (<span class="vr">$receta</span>[<span class="str">'ingredientes'</span>] <span class="kw">as</span> <span class="vr">$ing</span>): <span class="kw">?&gt;</span>
+        <span class="cm">&lt;!-- TODO 25: Muestra cada ingrediente en un &lt;li&gt; escapado con esc() --&gt;</span>
+        <span class="str">&lt;li&gt;</span><span class="todo">&lt;?= ??? ?&gt;</span><span class="str">&lt;/li&gt;</span>
+    <span class="kw">&lt;?php</span> <span class="kw">endforeach</span>; <span class="kw">?&gt;</span>
+    <span class="str">&lt;/ul&gt;</span>
+<span class="str">&lt;/div&gt;</span>
+
+<span class="kw">&lt;?php</span>
+<span class="cm">// TODO 26: Incluye vistas/footer.php</span>
+<span class="todo">???</span>
+<span class="kw">?&gt;</span></div>
+            </div>
+        </section>
+
+        <!-- ══ RETO BONUS ════════════════════════════════ -->
+        <section id="bonus" class="mt-4">
+            <div class="card section-card p-4 p-lg-5 border-2" style="border-color: #8e44ad !important;">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="step-circle bonus"><i class="fas fa-star fa-sm"></i></div>
+                    <div>
+                        <h3 class="mb-0">Reto Bonus</h3>
+                        <span class="badge badge-hard text-white">Difícil</span>
+                        <span class="ms-2 text-muted small">Opcional — para quien quiera ir más allá</span>
+                    </div>
+                </div>
+
+                <p>Una vez que las 6 páginas funcionen correctamente, intenta estos retos adicionales:</p>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 h-100">
+                            <h6><span class="badge" style="background:#8e44ad">B1</span> &nbsp;Página 404</h6>
+                            <p class="small">En lugar de redirigir con <code>header()</code> cuando la receta no existe,
+                            crea una vista <code>vistas/404.php</code> que muestre un mensaje amigable y úsala con <code>include</code>.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 h-100">
+                            <h6><span class="badge" style="background:#8e44ad">B2</span> &nbsp;Config con return</h6>
+                            <p class="small">Modifica <code>config/app.php</code> para que use <code>return []</code> en lugar de
+                            <code>define()</code>. Adapta el código de todas las páginas para trabajar con
+                            <code>$config = require __DIR__ . '/config/app.php';</code></p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 h-100">
+                            <h6><span class="badge" style="background:#8e44ad">B3</span> &nbsp;Datos en archivo separado</h6>
+                            <p class="small">Mueve el array <code>$catalogo</code> a un archivo
+                            <code>data/recetas.php</code> que retorne el array. Cárgalo con
+                            <code>$catalogo = require __DIR__ . '/data/recetas.php';</code> en ambas páginas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ CRITERIOS DE EVALUACIÓN ═══════════════════ -->
+        <section id="criterios" class="mt-4">
+            <div class="card section-card p-4 p-lg-5">
+                <h2 class="mb-4"><i class="fas fa-clipboard-check me-2 text-success"></i>Criterios de evaluación</h2>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered criteria-table align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width:50%">Criterio</th>
+                                <th class="text-center" style="width:15%">Puntos</th>
+                                <th>Qué se verifica</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>config/app.php</code> — 4 constantes definidas correctamente</td>
+                                <td class="text-center fw-bold">10</td>
+                                <td>Las 4 constantes existen y tienen el tipo correcto</td>
+                            </tr>
+                            <tr>
+                                <td><code>lib/helpers.php</code> — 3 funciones implementadas y correctas</td>
+                                <td class="text-center fw-bold">20</td>
+                                <td>Resultados correctos según los ejemplos del Paso 2</td>
+                            </tr>
+                            <tr>
+                                <td>Header muestra <code>BLOG_TITULO</code> y <code>$titulo</code></td>
+                                <td class="text-center fw-bold">10</td>
+                                <td>El <code>&lt;title&gt;</code> y el navbar muestran los valores correctos</td>
+                            </tr>
+                            <tr>
+                                <td>Footer muestra año, título y autor desde las constantes</td>
+                                <td class="text-center fw-bold">10</td>
+                                <td>Usa <code>BLOG_ANIO</code>, <code>BLOG_TITULO</code>, <code>BLOG_AUTOR</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>index.php</code> — lista todas las recetas con extracto y fecha formateada</td>
+                                <td class="text-center fw-bold">20</td>
+                                <td>4 tarjetas visibles, con <code>esc()</code>, <code>extracto()</code> y <code>formatearFecha()</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>receta.php</code> — muestra detalle y redirige si el id no existe</td>
+                                <td class="text-center fw-bold">20</td>
+                                <td>Detalle correcto + redirección ante id inválido</td>
+                            </tr>
+                            <tr>
+                                <td>Uso correcto de <code>require_once</code> vs <code>include</code></td>
+                                <td class="text-center fw-bold">10</td>
+                                <td>Config y helpers con <code>require_once</code>, vistas con <code>include</code></td>
+                            </tr>
+                            <tr class="table-success fw-bold">
+                                <td>TOTAL</td>
+                                <td class="text-center">100</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Checklist de entrega -->
+                <h5 class="mt-4">Checklist antes de entregar</h5>
+                <div class="border rounded p-3">
+                    <div class="check-item">
+                        <div class="check-box"></div>
+                        <span>Todos los archivos están en las rutas correctas dentro de <code>practica/</code></span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box"></div>
+                        <span><code>index.php</code> carga sin errores y muestra las 4 recetas</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box"></div>
+                        <span>Hacer clic en "Ver receta" abre <code>receta.php</code> con el detalle correcto</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box"></div>
+                        <span>Ir a <code>receta.php?id=inventado</code> redirige a <code>index.php</code> sin errores</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box"></div>
+                        <span>El título del navegador cambia correctamente entre las páginas</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box"></div>
+                        <span>No hay ningún <code>require</code> o <code>include</code> con ruta relativa sin <code>__DIR__</code></span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box"></div>
+                        <span>Los helpers usan <code>require_once</code>, las vistas usan <code>include</code></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Botones finales -->
+        <div class="text-center mt-5 mb-4 d-flex gap-3 justify-content-center flex-wrap">
+            <a href="include_require.html" class="btn btn-outline-primary btn-lg px-4 shadow-sm">
+                <i class="fas fa-book me-2"></i>Repasar la teoría
+            </a>
+            <a href="include_require/demo_layout.php" class="btn btn-outline-secondary btn-lg px-4 shadow-sm">
+                <i class="fas fa-flask me-2"></i>Ver demos de referencia
+            </a>
+            <a href="index.html" class="btn btn-dark btn-lg px-4 shadow-sm">
+                <i class="fas fa-home me-2"></i>Inicio del curso
+            </a>
+        </div>
+
+    </div><!-- /col principal -->
+</div><!-- /row -->
+</div><!-- /container-fluid -->
+
+<footer class="bg-dark text-white py-4 mt-2">
+    <div class="container text-center">
+        <p class="mb-0">ADSO - Formación Profesional en PHP &copy; 2026</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Resaltar sección activa en sidebar al hacer scroll
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.sidebar-nav .nav-link');
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(s => {
+            if (window.scrollY >= s.offsetTop - 120) current = s.id;
+        });
+        navLinks.forEach(a => {
+            a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+        });
+    });
+</script>
+</body>
+</html>
